@@ -1,0 +1,309 @@
+<?xml version="1.0"?>
+<!--
+  Ballbot (3 omni wheels on a ball) - robot description
+  All numbers come from config/ballbot_params.yaml (single source of truth).
+
+  Frames
+    base_link   : at the BALL CENTRE, z up, x toward wheel 1.  The body pivots
+                  about this point, so state_estimator publishes
+                  odom -> base_link = (x, y, r_K) + body orientation.
+    body_link   : rigid body (everything except ball + wheels), carries inertia.
+    wheel_i_link: omni wheel i, joint axis = +z of its joint frame
+                  a_i = (-cos(a)cos(b_i), -cos(a)sin(b_i), sin(a))  in base_link
+    imu_link    : IMU mounting frame.
+
+  The ball is NOT part of this tree (it is only in contact with the wheels,
+  never jointed to the robot) -> see ball.urdf.xacro.
+-->
+<robot name="ballbot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="params_file" default="$(find ballbot_description)/config/ballbot_params.yaml"/>
+  <xacro:property name="params_file" value="$(arg params_file)"/>
+  <!-- use_mesh: true  -> visuals from meshes/*.stl (tessellated from FullCAD_and_Ball.STEP)
+                 false -> primitive shapes. Collisions are always primitives. -->
+  <xacro:arg name="use_mesh" default="true"/>
+  <xacro:property name="use_mesh" value="$(arg use_mesh)"/>
+  <xacro:property name="mesh_dir" value="package://ballbot_description/meshes"/>
+  <xacro:property name="P" value="${xacro.load_yaml(params_file)['ballbot']}"/>
+
+  <!-- ===================== parameters ===================== -->
+  <xacro:property name="r_K"     value="${P['r_K']}"/>
+  <xacro:property name="r_W"     value="${P['r_W']}"/>
+  <xacro:property name="w_W"     value="${P['wheel_width']}"/>
+  <xacro:property name="alpha"   value="${radians(P['alpha_deg'])}"/>
+  <xacro:property name="ring_R"  value="${P['wheel_ring_radius']}"/>
+  <xacro:property name="ring_h"  value="${P['wheel_plane_height']}"/>
+  <xacro:property name="betas"   value="${P['wheel_beta_deg']}"/>
+
+  <xacro:property name="m_A"     value="${P['m_A']}"/>
+  <xacro:property name="l_A"     value="${P['l']}"/>
+  <xacro:property name="I_A"     value="${P['I_A']}"/>
+  <xacro:property name="I_Az"    value="${P['I_A_xy']}"/>
+
+  <xacro:property name="m_W"     value="${P['m_W']}"/>
+  <xacro:property name="I_W"     value="${P['I_W']}"/>
+  <xacro:property name="I_Wp"    value="${P['I_W_perp']}"/>
+
+  <xacro:property name="w_vel"   value="${P['wheel_max_velocity']}"/>
+  <xacro:property name="w_eff"   value="${P['wheel_max_effort']}"/>
+  <xacro:property name="imu_xyz" value="${P['imu_xyz']}"/>
+  <xacro:property name="imu_rpy" value="${P['imu_rpy']}"/>
+
+  <!-- structure measured from FullCAD_and_Ball.STEP (primitive shapes, no meshes) -->
+  <xacro:property name="motor_s"  value="${P['motor_size']}"/>
+  <xacro:property name="mb"       value="${P['motor_body_t']}"/>
+  <xacro:property name="ms"       value="${P['motor_shaft_t']}"/>
+
+  <!-- ===================== materials ===================== -->
+  <material name="body_grey"><color rgba="0.70 0.72 0.75 1.0"/></material>
+  <material name="motor_black"><color rgba="0.12 0.12 0.12 1.0"/></material>
+  <material name="wheel_blue"><color rgba="0.15 0.40 0.75 1.0"/></material>
+  <material name="imu_red"><color rgba="0.85 0.15 0.15 1.0"/></material>
+  <material name="spacer_silver"><color rgba="0.85 0.85 0.88 1.0"/></material>
+
+  <!-- ===================== macros ===================== -->
+
+  <!-- pose of wheel i's joint frame in base_link: z axis = wheel shaft a_i -->
+  <xacro:macro name="wheel_origin" params="beta">
+    <origin xyz="${ring_R*cos(beta)} ${ring_R*sin(beta)} ${ring_h}"
+            rpy="0 ${alpha - pi/2} ${beta}"/>
+  </xacro:macro>
+
+  <!-- something centred at distance t along wheel shaft a_i (from the wheel centre) -->
+  <xacro:macro name="on_shaft" params="b t">
+    <origin xyz="${ring_R*cos(b) - t*cos(alpha)*cos(b)} ${ring_R*sin(b) - t*cos(alpha)*sin(b)} ${ring_h + t*sin(alpha)}"
+            rpy="0 ${alpha - pi/2} ${b}"/>
+  </xacro:macro>
+
+  <!-- NEMA17 stepper + shaft, inboard along the wheel shaft (part of body_link) -->
+  <xacro:macro name="motor_visual" params="beta_deg">
+    <xacro:property name="b" value="${radians(beta_deg)}"/>
+    <visual>
+      <xacro:on_shaft b="${b}" t="${(mb[0] + mb[1])/2}"/>
+      <geometry><box size="${motor_s} ${motor_s} ${mb[1] - mb[0]}"/></geometry>
+      <material name="motor_black"/>
+    </visual>
+    <visual>
+      <xacro:on_shaft b="${b}" t="${(ms[0] + ms[1])/2}"/>
+      <geometry><cylinder radius="0.0025" length="${ms[1] - ms[0]}"/></geometry>
+      <material name="body_grey"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="motor_collision" params="beta_deg">
+    <collision>
+      <xacro:on_shaft b="${radians(beta_deg)}" t="${(mb[0] + mb[1])/2}"/>
+      <geometry><box size="${motor_s} ${motor_s} ${mb[1] - mb[0]}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- disc plate: zz = [z_bottom, z_top] -->
+  <xacro:macro name="plate" params="zz d">
+    <xacro:unless value="${use_mesh}">
+      <visual>
+        <origin xyz="0 0 ${(zz[0] + zz[1])/2}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${d/2}" length="${zz[1] - zz[0]}"/></geometry>
+        <material name="body_grey"/>
+      </visual>
+    </xacro:unless>
+    <collision>
+      <origin xyz="0 0 ${(zz[0] + zz[1])/2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${d/2}" length="${zz[1] - zz[0]}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="one_spacer" params="S az">
+    <visual>
+      <origin xyz="${S['r']*cos(radians(az))} ${S['r']*sin(radians(az))} ${(S['z'][0] + S['z'][1])/2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${S['d']/2}" length="${S['z'][1] - S['z'][0]}"/></geometry>
+      <material name="spacer_silver"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="spacers" params="S">
+    <xacro:one_spacer S="${S}" az="${S['az_deg'][0]}"/>
+    <xacro:one_spacer S="${S}" az="${S['az_deg'][1]}"/>
+    <xacro:one_spacer S="${S}" az="${S['az_deg'][2]}"/>
+  </xacro:macro>
+
+  <xacro:macro name="omni_wheel" params="idx beta_deg">
+    <joint name="wheel_${idx}_joint" type="continuous">
+      <parent link="body_link"/>
+      <child link="wheel_${idx}_link"/>
+      <xacro:wheel_origin beta="${radians(beta_deg)}"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="${w_eff}" velocity="${w_vel}"/>
+      <dynamics damping="0.005" friction="0.0"/>
+    </joint>
+
+    <link name="wheel_${idx}_link">
+      <xacro:if value="${use_mesh}">
+        <visual>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry><mesh filename="${mesh_dir}/omni_wheel.stl"/></geometry>
+          <material name="wheel_blue"/>
+        </visual>
+      </xacro:if>
+      <xacro:unless value="${use_mesh}">
+        <visual>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry><sphere radius="${r_W}"/></geometry>
+          <material name="wheel_blue"/>
+        </visual>
+        <!-- marker so wheel rotation is visible in RViz -->
+        <visual>
+          <origin xyz="${r_W*0.6} 0 0" rpy="0 0 0"/>
+          <geometry><box size="${r_W*0.6} 0.006 ${w_W*1.02}"/></geometry>
+          <material name="body_grey"/>
+        </visual>
+      </xacro:unless>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="${r_W}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="${m_W}"/>
+        <inertia ixx="${I_Wp}" ixy="0" ixz="0" iyy="${I_Wp}" iyz="0" izz="${I_W}"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- ===================== tree ===================== -->
+
+  <!-- root frame: no inertia (KDL does not support an inertial root link) -->
+  <link name="base_link"/>
+
+  <joint name="base_to_body" type="fixed">
+    <parent link="base_link"/>
+    <child link="body_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="body_link">
+    <!-- plates: base-1 (motor mount), Part2 (electronics), base-2 (top) -->
+    <xacro:plate zz="${P['plate1_z']}" d="${P['plate1_d']}"/>
+    <xacro:plate zz="${P['plate2_z']}" d="${P['plate2_d']}"/>
+    <xacro:plate zz="${P['plate3_z']}" d="${P['plate3_d']}"/>
+
+    <xacro:if value="${use_mesh}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${mesh_dir}/body.stl"/></geometry>
+        <material name="body_grey"/>
+      </visual>
+    </xacro:if>
+    <xacro:unless value="${use_mesh}">
+      <xacro:spacers S="${P['spacer_m6']}"/>
+      <xacro:spacers S="${P['spacer_m4']}"/>
+      <!-- NEMA17 motors hang under base-1 (brackets / Motor_Lock not modelled) -->
+      <xacro:motor_visual beta_deg="${betas[0]}"/>
+      <xacro:motor_visual beta_deg="${betas[1]}"/>
+      <xacro:motor_visual beta_deg="${betas[2]}"/>
+    </xacro:unless>
+    <xacro:motor_collision beta_deg="${betas[0]}"/>
+    <xacro:motor_collision beta_deg="${betas[1]}"/>
+    <xacro:motor_collision beta_deg="${betas[2]}"/>
+
+    <!-- body mass properties about its CM (ESTIMATE - see params yaml) -->
+    <inertial>
+      <origin xyz="0 0 ${l_A}" rpy="0 0 0"/>
+      <mass value="${m_A}"/>
+      <inertia ixx="${I_A}" ixy="0" ixz="0" iyy="${I_A}" iyz="0" izz="${I_Az}"/>
+    </inertial>
+  </link>
+
+  <xacro:omni_wheel idx="1" beta_deg="${betas[0]}"/>
+  <xacro:omni_wheel idx="2" beta_deg="${betas[1]}"/>
+  <xacro:omni_wheel idx="3" beta_deg="${betas[2]}"/>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="body_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu_xyz[0]} ${imu_xyz[1]} ${imu_xyz[2]}"
+            rpy="${imu_rpy[0]} ${imu_rpy[1]} ${imu_rpy[2]}"/>
+  </joint>
+
+  <!-- sensor frame only: its mass is included in body_link -->
+  <link name="imu_link">
+    <visual>
+      <geometry><box size="0.02 0.015 0.003"/></geometry>
+      <material name="imu_red"/>
+    </visual>
+  </link>
+
+  <!-- Gazebo Omni Wheels Friction-->
+  <xacro:macro name="omni_wheel_gazebo" params="idx">
+    <gazebo reference="wheel_${idx}_link">
+      <mu1>0.02</mu1> <!-- แนวสไลด์ลูกกลิ้ง (ตั้ง 0.05 กันเอนจิน DART ตีความผิดเป็นลื่นทั้งล้อ) -->
+      <mu2>5.0</mu2> <!-- แนวหมุนขับเคลื่อนลูกบอล -->
+      <fdir1>0 0 1</fdir1>
+      <kp>100000.0</kp>
+      <kd>100.0</kd>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:omni_wheel_gazebo idx="1"/>
+  <xacro:omni_wheel_gazebo idx="2"/>
+  <xacro:omni_wheel_gazebo idx="3"/>
+
+  <!-- Gazebo IMU Sensor-->
+  <gazebo reference="imu_link">
+    <sensor type="imu" name="imu_sensor">
+      <always_on>true</always_on>
+      <update_rate>200</update_rate>
+      <topic>imu/data</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <visualize>true</visualize>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- Ros2 Control (Wheel only)-->
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="wheel_1_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="wheel_2_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="wheel_3_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <gazebo reference="body_link">
+    <mu1>0.5</mu1>
+    <mu2>10.0</mu2>
+  </gazebo>
+
+  <gazebo>
+  <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find ballbot_description)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+
+
+</robot>

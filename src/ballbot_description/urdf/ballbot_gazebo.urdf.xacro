@@ -1,0 +1,265 @@
+<?xml version="1.0"?>
+<robot name="ballbot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ดึงพารามิเตอร์ใหม่ทั้งหมดจาก ballbot_params.yaml (Single Source of Truth) -->
+  <xacro:arg name="params_file" default="$(find ballbot_description)/config/ballbot_params.yaml"/>
+  <xacro:property name="params_file" value="$(arg params_file)"/>
+  <xacro:property name="mesh_dir" value="package://ballbot_description/meshes"/>
+  <xacro:property name="P" value="${xacro.load_yaml(params_file)['ballbot']}"/>
+
+  <!-- ===================== Parameters ===================== -->
+  <xacro:property name="r_K"     value="${P['r_K']}"/>
+  <xacro:property name="r_W"     value="${P['r_W']}"/>
+  <xacro:property name="alpha"   value="${radians(P['alpha_deg'])}"/>
+  <xacro:property name="ring_R"  value="${P['wheel_ring_radius']}"/>
+  <xacro:property name="ring_h"  value="${P['wheel_plane_height']}"/>
+  <xacro:property name="betas"   value="${P['wheel_beta_deg']}"/>
+
+  <xacro:property name="m_A"     value="${P['m_A']}"/>
+  <xacro:property name="l_A"     value="${P['l']}"/>
+  <xacro:property name="I_A"     value="${P['I_A']}"/>
+  <xacro:property name="I_Az"    value="${P['I_A_xy']}"/>
+
+  <xacro:property name="m_K"     value="${P['m_K']}"/>
+  <xacro:property name="I_K"     value="${P['I_K']}"/>
+
+  <xacro:property name="imu_xyz" value="${P['imu_xyz']}"/>
+  <xacro:property name="imu_rpy" value="${P['imu_rpy']}"/>
+
+  <!-- ===================== Materials ===================== -->
+  <material name="body_grey"><color rgba="0.70 0.72 0.75 1.0"/></material>
+  <material name="wheel_blue"><color rgba="0.15 0.40 0.75 1.0"/></material>
+  <material name="ball_orange"><color rgba="0.90 0.45 0.10 1.0"/></material>
+  <material name="ball_line"><color rgba="0.10 0.10 0.10 1.0"/></material>
+  <material name="imu_red"><color rgba="0.85 0.15 0.15 1.0"/></material>
+
+  <!-- ===================== Macros ===================== -->
+  <xacro:macro name="wheel_origin" params="beta">
+    <origin xyz="${ring_R*cos(beta)} ${ring_R*sin(beta)} ${ring_h}"
+            rpy="0 ${alpha - pi/2} ${beta}"/>
+  </xacro:macro>
+
+  <!-- ล้อทั้ง 3 สำหรับแสดงผล Visual (ปิด collision และลด Inertia เพื่อไม่ให้กวนลูกบอลใน Gazebo) -->
+  <xacro:macro name="omni_wheel_visual_only" params="idx beta_deg">
+    <joint name="wheel_${idx}_joint" type="continuous">
+      <parent link="body_link"/>
+      <child link="wheel_${idx}_link"/>
+      <xacro:wheel_origin beta="${radians(beta_deg)}"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="0.05" friction="0.0"/>
+    </joint>
+
+    <link name="wheel_${idx}_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${mesh_dir}/omni_wheel.stl"/></geometry>
+        <material name="wheel_blue"/>
+      </visual>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.001"/>
+        <inertia ixx="1e-7" ixy="0" ixz="0" iyy="1e-7" iyz="0" izz="1e-7"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- ===================== Tree ===================== -->
+  <!-- จุดอ้างอิงบนพื้น (z = 0) -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_to_base" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${r_K}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ศูนย์กลางลูกบอล (z = r_K) -->
+  <link name="base_link"/>
+
+  <joint name="base_to_body" type="fixed">
+    <parent link="base_link"/>
+    <child link="body_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="body_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/body.stl"/></geometry>
+      <material name="body_grey"/>
+    </visual>
+    <!-- Collision เฉพาะส่วนตัวถังด้านบน (ไม่ชนลูกบอลและไม่ค้ำพื้น) -->
+    <collision>
+      <origin xyz="0 0 0.204" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.100" length="0.066"/></geometry>
+    </collision>
+    <!-- <collision name="skirt_support">
+      <origin xyz="0 0 -0.075" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.10" length="0.005"/></geometry>
+    </collision> -->
+    <inertial>
+      <origin xyz="0 0 ${l_A}" rpy="0 0 0"/>
+      <mass value="${m_A}"/>
+      <inertia ixx="${I_A}" ixy="0" ixz="0" iyy="${I_A}" iyz="0" izz="${I_Az}"/>
+    </inertial>
+  </link>
+
+  <xacro:omni_wheel_visual_only idx="1" beta_deg="${betas[0]}"/>
+  <xacro:omni_wheel_visual_only idx="2" beta_deg="${betas[1]}"/>
+  <xacro:omni_wheel_visual_only idx="3" beta_deg="${betas[2]}"/>
+
+  <!-- ===================== Spherical Ball Joint (3-DOF) ===================== -->
+  <link name="ball_x_link">
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+  </link>
+  <link name="ball_y_link">
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+  </link>
+
+  <joint name="ball_x_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="ball_x_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <dynamics damping="0.02" friction="0.0"/>
+  </joint>
+
+  <joint name="ball_y_joint" type="continuous">
+    <parent link="ball_x_link"/>
+    <child link="ball_y_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.02" friction="0.0"/>
+  </joint>
+
+  <joint name="ball_z_joint" type="continuous">
+    <parent link="ball_y_link"/>
+    <child link="ball_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <dynamics damping="1.0" friction="0.0"/>
+  </joint>
+
+  <link name="ball_link">
+    <visual>
+      <geometry><sphere radius="${r_K}"/></geometry>
+      <material name="ball_orange"/>
+    </visual>
+    <!-- เส้นคาดลูกบอลให้เห็นการกลิ้งชัดเจน -->
+    <visual>
+      <geometry><cylinder radius="${r_K*1.005}" length="0.004"/></geometry>
+      <material name="ball_line"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="${r_K*1.005}" length="0.004"/></geometry>
+      <material name="ball_line"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${r_K}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${m_K}"/>
+      <inertia ixx="${I_K}" ixy="0" ixz="0" iyy="${I_K}" iyz="0" izz="${I_K}"/>
+    </inertial>
+  </link>
+
+  <!-- ===================== IMU Link ===================== -->
+  <joint name="imu_joint" type="fixed">
+    <parent link="body_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu_xyz[0]} ${imu_xyz[1]} ${imu_xyz[2]}"
+            rpy="${imu_rpy[0]} ${imu_rpy[1]} ${imu_rpy[2]}"/>
+  </joint>
+
+  <link name="imu_link">
+    <visual>
+      <geometry><box size="0.02 0.015 0.003"/></geometry>
+      <material name="imu_red"/>
+    </visual>
+  </link>
+
+  <!-- ===================== Gazebo Physics & IMU ===================== -->
+  <gazebo reference="ball_link">
+    <mu1>1.5</mu1>
+    <mu2>1.5</mu2>
+    <kp>500000.0</kp>
+    <kd>50.0</kd>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor type="imu" name="imu_sensor">
+      <always_on>true</always_on>
+      <update_rate>200</update_rate>
+      <topic>imu/data</topic>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.001</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.001</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.001</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="body_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+
+  <!-- ===================== ROS 2 Control ===================== -->
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="ball_x_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="ball_y_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="ball_z_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="wheel_1_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="wheel_2_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="wheel_3_joint">
+      <command_interface name="effort"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find ballbot_description)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

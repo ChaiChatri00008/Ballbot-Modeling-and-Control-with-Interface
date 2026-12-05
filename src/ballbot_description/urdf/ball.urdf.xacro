@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+  The ball is a separate rigid body: it touches the omni wheels but is never
+  jointed to the robot, so it cannot be in the ballbot URDF tree.
+  It is published as its own robot_description (/ball/robot_description);
+  pose comes from TF  odom -> ball_link.
+-->
+<robot name="ball" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="params_file" default="$(find ballbot_description)/config/ballbot_params.yaml"/>
+  <xacro:property name="params_file" value="$(arg params_file)"/>
+  <xacro:property name="P" value="${xacro.load_yaml(params_file)['ballbot']}"/>
+
+  <xacro:property name="r_K" value="${P['r_K']}"/>
+  <xacro:property name="m_K" value="${P['m_K']}"/>
+  <xacro:property name="I_K" value="${P['I_K']}"/>
+
+  <material name="ball_orange"><color rgba="0.90 0.45 0.10 1.0"/></material>
+  <material name="ball_line"><color rgba="0.10 0.10 0.10 1.0"/></material>
+
+  <link name="ball_link">
+    <visual>
+      <geometry><sphere radius="${r_K}"/></geometry>
+      <material name="ball_orange"/>
+    </visual>
+    <!-- seam rings so ball rotation is visible -->
+    <visual>
+      <geometry><cylinder radius="${r_K*1.005}" length="0.004"/></geometry>
+      <material name="ball_line"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="${r_K*1.005}" length="0.004"/></geometry>
+      <material name="ball_line"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${r_K}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${m_K}"/>
+      <inertia ixx="${I_K}" ixy="0" ixz="0" iyy="${I_K}" iyz="0" izz="${I_K}"/>
+    </inertial>
+  </link>
+
+  <!-- Gazebo Ball Friction-->
+  <gazebo reference="ball_link">
+    <mu1>10.0</mu1>
+    <mu2>10.0</mu2>
+    <kp>100000.0</kp>
+    <kd>100.0</kd>
+    <minDepth>0.001</minDepth>
+    <maxVel>0.01</maxVel>
+  </gazebo>
+
+</robot>

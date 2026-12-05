@@ -1,0 +1,46 @@
+# Model parameters derived from FullCAD_and_Ball.STEP (SI units)
+# geometry = measured from CAD; body mass/inertia = CAD volumes x materials (no electronics/battery);
+# wheel and ball mass = still ESTIMATES.
+ballbot:
+  # --- geometry (from CAD) ---
+  r_K: 0.08998          # ball radius [m]
+  r_W: 0.035            # omni wheel radius [m] (roller envelope in CAD 0.03476)
+  alpha_deg: 45.08      # contact zenith angle (ball centre -> wheel centre), shaft tilt 45.00
+  wheel_ring_radius: 0.08800   # wheel centres from robot axis [m]
+  wheel_plane_height: 0.08776  # wheel centres above ball centre [m]
+  wheel_beta_deg: [0.0, 120.0, 240.0]   # wheel azimuth from +X (base_link), CCW
+  wheel_width: 0.0364   # double-row omni (Omni_4_70) overall width along shaft [m] (CAD)
+  # --- body (everything except ball + wheels) : from CAD volumes x real materials ---
+  # acrylic 1.19 g/cm3 (plates, Motor_Lock), SS304 7.93 (round spacers), NEMA17 0.48 kg each (given),
+  # L-brackets aluminium 2.70 (ASSUMED), screws steel (ASSUMED)
+  # NOT INCLUDED: battery, Raspberry Pi, ESP32, stepper drivers, wiring -> add when known
+  m_A: 2.6069          # [kg]
+  l: 0.1493             # CM height above ball centre [m]
+  I_A: 0.009118        # pitch/roll inertia about CM [kg m2]
+  I_A_xy: 0.010060     # yaw inertia about CM [kg m2]
+  # --- one omni wheel (rotating part, rotor NOT included) : ESTIMATE ---
+  m_W: 0.1041          # [kg]  (density 1.2 g/cm3 assumed)
+  I_W: 5.708e-05       # about shaft [kg m2]  (+ add motor rotor inertia)
+  I_W_perp: 3.918e-05  # about a diameter [kg m2]
+  # --- ball : ESTIMATE ---
+  m_K: 0.280            # [kg] size-3 basketball
+  I_K: 1.511e-03       # hollow sphere 2/3 m r^2 [kg m2]
+  # --- joint limits (stepper) : set from your driver config ---
+  wheel_max_velocity: 30.0   # [rad/s]
+  wheel_max_effort: 2.5      # [N m]
+  # --- IMU mounting (BNO085 board centre, from CAD) ---
+  imu_xyz: [-0.0004, 0.0, 0.1976]
+  imu_rpy: [0.0, 0.0, 0.0]     # chip axis orientation NOT checked - verify vs datasheet
+  # --- structure (from CAD, heights above ball centre) ---
+  plate1_z: [0.1710, 0.1790]   # base-1  disc D200 x 8  (motor mount plate, bottom)
+  plate1_d: 0.200
+  plate2_z: [0.1870, 0.1910]   # Part2   disc D150 x 4  (electronics, IMU on it)
+  plate2_d: 0.150
+  plate3_z: [0.2290, 0.2370]   # base-2  disc D200 x 8  (top)
+  plate3_d: 0.200
+  spacer_m6: {d: 0.013, z: [0.179, 0.229], r: 0.085, az_deg: [60.0, 180.0, 300.0]}
+  spacer_m4: {d: 0.008, z: [0.179, 0.187], r: 0.065, az_deg: [60.0, 180.0, 300.0]}
+  # NEMA17 42x48: positions measured ALONG the wheel shaft a_i from the wheel centre
+  motor_size: 0.0423
+  motor_body_t: [0.0305, 0.0785]   # motor body (48 mm) [m along a_i]
+  motor_shaft_t: [0.008, 0.0305]  # shaft + coupling
