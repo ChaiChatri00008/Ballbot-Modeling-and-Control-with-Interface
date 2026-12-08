@@ -34,6 +34,7 @@ install(PROGRAMS
   scripts/safety_supervisor.py
   scripts/cmd_vel_mux.py
   scripts/command_interface.py
+  scripts/gui_bridge.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -55,6 +56,8 @@ install(TARGETS
 install(DIRECTORY
   # add directories here
   launch
+  config
+  web
   DESTINATION share/${PROJECT_NAME})
 
 ament_package()

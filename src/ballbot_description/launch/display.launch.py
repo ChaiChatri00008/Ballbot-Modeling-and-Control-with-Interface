@@ -17,7 +17,7 @@ import os
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable, UnsetEnvironmentVariable
 from launch.conditions import IfCondition
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
@@ -40,12 +40,25 @@ def generate_launch_description():
     rviz = LaunchConfiguration('rviz')
     use_sim_time = LaunchConfiguration('use_sim_time')
 
+    # Terminals started from the VS Code snap inherit GTK/GIO paths into /snap/...;
+    # rviz2 and joint_state_publisher_gui crash with them (libpthread symbol lookup / GSettings schema error)
+    snap_env_fix = [
+        UnsetEnvironmentVariable(name=v) for v in (
+            'GTK_PATH', 'GTK_EXE_PREFIX', 'GTK_IM_MODULE_FILE', 'GIO_MODULE_DIR', 'GDK_PIXBUF_MODULE_FILE',
+            'GDK_PIXBUF_MODULEDIR', 'LOCPATH', 'GSETTINGS_SCHEMA_DIR')
+    ]
+    for v in ('XDG_DATA_DIRS', 'XDG_CONFIG_DIRS'):
+        orig = os.environ.get(v + '_VSCODE_SNAP_ORIG')
+        if orig is not None:
+            snap_env_fix.append(SetEnvironmentVariable(name=v, value=orig))
+
     robot_description = ParameterValue(
         Command(['xacro ', robot_xacro, ' params_file:=', params_file]), value_type=str)
     ball_description = ParameterValue(
         Command(['xacro ', ball_xacro, ' params_file:=', params_file]), value_type=str)
 
     return LaunchDescription([
+        *snap_env_fix,
         DeclareLaunchArgument('gui', default_value='true'),
         DeclareLaunchArgument('fake_odom', default_value='true'),
         DeclareLaunchArgument('joint_states_topic', default_value='/joint_states'),

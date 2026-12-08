@@ -1,0 +1,18 @@
+gui_bridge:
+  ros__parameters:
+    r_K: 0.08998               # ball radius [m] (= ballbot_params.yaml)
+    x_sign: 1.0                # x [m] = x_sign * r_K * phi_x
+    y_sign: -1.0               # y [m] = y_sign * r_K * phi_y  (rotation about +X moves ball to -Y)
+    max_speed: 0.20            # [m/s] goal-following speed limit (0.20 m/s = 2.2 rad/s of ball)
+    kp: 1.0                    # [1/s] P-gain on position error
+    goal_tolerance: 0.05       # [m] = goalTolM in web/ballbot_console.html
+    tilt_limit_deg: 20.0       # auto E-stop when tilt exceeds this while balancing
+    start_tilt_deg: 5.0        # arm / start_balance / release only when tilt is below this
+    state_timeout: 0.5         # [s] auto E-stop if /ballbot/state stops while balancing
+    safety_settle: 1.0         # [s] robot must stay upright this long before auto E-stop is armed
+    start_state: "BALANCING"   # sim: LQR balances from start. Real robot: "IDLE"
+    sim_reset_on_release: true # Release E-stop -> reset model upright in Gazebo. Real robot: false
+    gz_world: "empty"
+    ball_spawn_z: 0.090        # release in sim puts ball / robot back at (0, 0) at these heights
+    robot_spawn_z: 0.092       # (= spawn heights in gazebo_sim.launch.py)
+    rate: 20.0                 # [Hz]

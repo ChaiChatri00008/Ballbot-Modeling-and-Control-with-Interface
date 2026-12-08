@@ -2,8 +2,10 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
+    DeclareLaunchArgument,
     IncludeLaunchDescription,
     SetEnvironmentVariable,
+    UnsetEnvironmentVariable,
     ExecuteProcess,
     RegisterEventHandler,
 )
@@ -11,7 +13,8 @@ from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-from launch.substitutions import Command
+from launch.conditions import IfCondition
+from launch.substitutions import Command, LaunchConfiguration
 
 
 def generate_launch_description():
@@ -23,6 +26,18 @@ def generate_launch_description():
     set_gz_resource = SetEnvironmentVariable(name="GZ_SIM_RESOURCE_PATH", value=ws_share_dir)
     # Isolate DDS to localhost so other machines on the LAN cannot hijack /robot_description or /cmd_vel
     set_ros_local = SetEnvironmentVariable(name="ROS_AUTOMATIC_DISCOVERY_RANGE", value="LOCALHOST")
+
+    # Terminals started from the VS Code snap inherit GTK/GIO paths into /snap/...; with them gz sim gui
+    # crashes (libpthread symbol lookup error) and ros2_control never comes up -> wheels get no torque.
+    snap_env_fix = [
+        UnsetEnvironmentVariable(name=v) for v in (
+            "GTK_PATH", "GTK_EXE_PREFIX", "GTK_IM_MODULE_FILE", "GIO_MODULE_DIR", "GDK_PIXBUF_MODULE_FILE",
+            "GDK_PIXBUF_MODULEDIR", "LOCPATH", "GSETTINGS_SCHEMA_DIR")
+    ]
+    for v in ("XDG_DATA_DIRS", "XDG_CONFIG_DIRS"):
+        orig = os.environ.get(v + "_VSCODE_SNAP_ORIG")
+        if orig is not None:
+            snap_env_fix.append(SetEnvironmentVariable(name=v, value=orig))
 
     robot_desc = Command(["xacro '", ballbot_xacro, "'"])
     ball_desc = Command(["xacro '", ball_xacro, "'"])
@@ -91,7 +106,9 @@ def generate_launch_description():
     state_est = Node(package="ballbot_control", executable="state_estimator.py", parameters=[{"use_sim_time": True}])
     lqr_ctrl = Node(package="ballbot_control", executable="lqr_controller.py", parameters=[{"use_sim_time": True}])
     wheel_alloc = Node(package="ballbot_control", executable="wheel_allocation.py", parameters=[{"use_sim_time": True}])
-    safety_sup = Node(package="ballbot_control", executable="safety_supervisor.py", parameters=[{"use_sim_time": True}])
+    # gazebo_gui.launch.py sets safety_supervisor:=false because gui_bridge then owns /motor_enable
+    safety_sup = Node(package="ballbot_control", executable="safety_supervisor.py", parameters=[{"use_sim_time": True}],
+                      condition=IfCondition(LaunchConfiguration("safety_supervisor")))
     mux = Node(package="ballbot_control", executable="cmd_vel_mux.py", parameters=[{"use_sim_time": True}])
 
     # Strict startup order:
@@ -111,6 +128,9 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument("safety_supervisor", default_value="true",
+                              description="run safety_supervisor (set false when gui_bridge is used)"),
+        *snap_env_fix,
         set_gz_resource,
         set_ros_local,
         gazebo,
