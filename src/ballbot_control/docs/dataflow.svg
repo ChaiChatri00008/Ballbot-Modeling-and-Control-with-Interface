@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1282" height="554" viewBox="0 0 1282 554">
+<rect width="100%" height="100%" fill="white"/>
+<defs><marker id="a999999" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#999999"/></marker></defs>
+<defs><marker id="a666666" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+<defs><marker id="ab5483a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b5483a"/></marker></defs>
+<defs><marker id="a3c8d3c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3c8d3c"/></marker></defs>
+<defs><marker id="a2f5fa8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5fa8"/></marker></defs>
+<text x="16.0" y="28.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="18" font-weight="bold" fill="#222" text-anchor="start">ballbot_control — data flow</text>
+<text x="306.0" y="28.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#666" text-anchor="start">arrow label = topic   ·   200 Hz control loop in blue</text>
+<rect x="16" y="48" width="200" height="58" rx="8" fill="#ffffff" stroke="#999999" stroke-width="1.3"/>
+<text x="116.0" y="75.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">Web GUI</text>
+<text x="116.0" y="89.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">ballbot_console.html</text>
+<rect x="366" y="48" width="200" height="58" rx="8" fill="#dff1df" stroke="#3c8d3c" stroke-width="1.3"/>
+<text x="466.0" y="75.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">command_interface</text>
+<text x="466.0" y="89.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">keyboard  W A S D Q E</text>
+<rect x="16" y="150" width="200" height="58" rx="8" fill="#dff1df" stroke="#3c8d3c" stroke-width="1.3" stroke-dasharray="6,4"/>
+<text x="116.0" y="177.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">rosbridge_websocket</text>
+<text x="116.0" y="191.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">ws://localhost:9090</text>
+<rect x="366" y="150" width="200" height="58" rx="8" fill="#dff1df" stroke="#3c8d3c" stroke-width="1.3"/>
+<text x="466.0" y="183.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">cmd_vel_mux</text>
+<rect x="16" y="252" width="200" height="58" rx="8" fill="#dff1df" stroke="#3c8d3c" stroke-width="1.3" stroke-dasharray="6,4"/>
+<text x="116.0" y="273.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">gui_bridge</text>
+<text x="116.0" y="287.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">state machine · m ↔ rad</text>
+<text x="116.0" y="299.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">goal control · E-stop</text>
+<rect x="366" y="252" width="200" height="58" rx="8" fill="#dbe6f7" stroke="#2f5fa8" stroke-width="1.3"/>
+<text x="466.0" y="273.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">lqr_controller</text>
+<text x="466.0" y="287.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">3 planar DLQR</text>
+<text x="466.0" y="299.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">pitch · roll · yaw</text>
+<rect x="716" y="252" width="200" height="58" rx="8" fill="#dbe6f7" stroke="#2f5fa8" stroke-width="1.3"/>
+<text x="816.0" y="273.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">wheel_allocation</text>
+<text x="816.0" y="287.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">torques → 3 wheels</text>
+<text x="816.0" y="299.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">clip ±2.5 N·m</text>
+<rect x="1066" y="252" width="200" height="58" rx="8" fill="#ebebeb" stroke="#666666" stroke-width="1.3"/>
+<text x="1166.0" y="279.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">wheel_effort_controller</text>
+<text x="1166.0" y="293.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">ros2_control · effort</text>
+<rect x="16" y="354" width="200" height="58" rx="8" fill="#f8dcd7" stroke="#b5483a" stroke-width="1.3" stroke-dasharray="6,4"/>
+<text x="116.0" y="375.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">safety_supervisor</text>
+<text x="116.0" y="389.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">tilt &gt; 40° → off</text>
+<text x="116.0" y="401.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">tilt &lt; 10° → on</text>
+<rect x="716" y="354" width="200" height="58" rx="8" fill="#ffffff" stroke="#999999" stroke-width="1.3" stroke-dasharray="2,3"/>
+<text x="816.0" y="381.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">MCU (real robot)</text>
+<text x="816.0" y="395.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">not used in sim</text>
+<path d="M1066,361 v44 a100.0,7 0 0 0 200,0 v-44" fill="#ebebeb" stroke="#666666" stroke-width="1.3"/>
+<ellipse cx="1166.0" cy="361" rx="100.0" ry="7" fill="#ebebeb" stroke="#666666" stroke-width="1.3"/>
+<text x="1166.0" y="384.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">Gazebo physics</text>
+<text x="1166.0" y="398.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">ballbot + ball · IMU</text>
+<rect x="366" y="456" width="200" height="58" rx="8" fill="#dbe6f7" stroke="#2f5fa8" stroke-width="1.3"/>
+<text x="466.0" y="477.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">state_estimator</text>
+<text x="466.0" y="491.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">IMU + wheel FK</text>
+<text x="466.0" y="503.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">→ 10-state vector</text>
+<rect x="716" y="456" width="200" height="58" rx="8" fill="#ebebeb" stroke="#666666" stroke-width="1.3"/>
+<text x="816.0" y="483.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">ros_gz_bridge</text>
+<text x="816.0" y="497.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">/clock · /imu/data</text>
+<rect x="1066" y="456" width="200" height="58" rx="8" fill="#ebebeb" stroke="#666666" stroke-width="1.3"/>
+<text x="1166.0" y="483.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="middle">joint_state_broadcaster</text>
+<text x="1166.0" y="497.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#444" text-anchor="middle">ros2_control</text>
+<rect x="16" y="450" width="200" height="70" rx="8" fill="#fafafa" stroke="#bbb"/>
+<text x="26.0" y="466.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="bold" fill="#222" text-anchor="start">dashed box = only in one launch:</text>
+<text x="26.0" y="481.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#222" text-anchor="start">gazebo_sim: + safety_supervisor</text>
+<text x="26.0" y="495.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#222" text-anchor="start">gazebo_gui: + rosbridge, gui_bridge</text>
+<rect x="716" y="48" width="550" height="160" rx="8" fill="#fafafa" stroke="#bbb"/>
+<text x="730.0" y="70.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#222" text-anchor="start">Legend</text>
+<path d="M730.0,90.0 L770.0,90.0" fill="none" stroke="#2f5fa8" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a2f5fa8)"/>
+<text x="778.0" y="94.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">feedback / control loop</text>
+<path d="M730.0,112.0 L770.0,112.0" fill="none" stroke="#3c8d3c" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a3c8d3c)"/>
+<text x="778.0" y="116.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">velocity commands</text>
+<path d="M730.0,134.0 L770.0,134.0" fill="none" stroke="#b5483a" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#ab5483a)"/>
+<text x="778.0" y="138.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">motor enable / safety</text>
+<path d="M730.0,156.0 L770.0,156.0" fill="none" stroke="#666666" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<text x="778.0" y="160.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">Gazebo internal</text>
+<rect x="1006" y="81" width="26" height="16" rx="4" fill="#dbe6f7" stroke="#2f5fa8"/>
+<text x="1040.0" y="94.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">estimation / control</text>
+<rect x="1006" y="103" width="26" height="16" rx="4" fill="#dff1df" stroke="#3c8d3c"/>
+<text x="1040.0" y="116.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">command input</text>
+<rect x="1006" y="125" width="26" height="16" rx="4" fill="#f8dcd7" stroke="#b5483a"/>
+<text x="1040.0" y="138.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">safety</text>
+<rect x="1006" y="147" width="26" height="16" rx="4" fill="#ebebeb" stroke="#666666"/>
+<text x="1040.0" y="160.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="normal" fill="#222" text-anchor="start">sim / ros2_control</text>
+<text x="730.0" y="198.0" font-family="'Noto Sans', 'DejaVu Sans', Arial, sans-serif" font-size="10" font-weight="normal" fill="#8a5a00" text-anchor="start">⚠ do not run command_interface together with the web GUI (both publish /cmd_vel_gui)</text>
+<path d="M116.0,106.0 L116.0,150.0" fill="none" stroke="#3c8d3c" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#a3c8d3c)" marker-start="url(#a3c8d3c)"/>
+<text x="122.0" y="132.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">websocket JSON</text>
+<path d="M76.0,208.0 L76.0,252.0" fill="none" stroke="#3c8d3c" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#a3c8d3c)"/>
+<path d="M156.0,252.0 L156.0,208.0" fill="none" stroke="#3c8d3c" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#a3c8d3c)"/>
+<text x="222.0" y="200.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">↓ /goal_pose</text>
+<text x="222.0" y="211.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">↓ /ballbot/command</text>
+<text x="222.0" y="223.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">↓ /ballbot/estop</text>
+<text x="222.0" y="234.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">↑ /ballbot/mode</text>
+<text x="222.0" y="246.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">↑ /ballbot/pose</text>
+<path d="M466.0,106.0 L466.0,150.0" fill="none" stroke="#3c8d3c" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a3c8d3c)"/>
+<text x="472.0" y="132.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">/cmd_vel_gui</text>
+<path d="M216.0,264.0 L344.0,264.0 L344.0,192.0 L366.0,192.0" fill="none" stroke="#3c8d3c" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#a3c8d3c)"/>
+<text x="340.0" y="186.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="end">/cmd_vel_gui</text>
+<path d="M466.0,208.0 L466.0,252.0" fill="none" stroke="#3c8d3c" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a3c8d3c)"/>
+<text x="472.0" y="234.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#3c8d3c" text-anchor="start">/cmd_vel</text>
+<path d="M216.0,285.0 L366.0,285.0" fill="none" stroke="#b5483a" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#ab5483a)"/>
+<text x="270.0" y="301.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#b5483a" text-anchor="start">/motor_enable</text>
+<path d="M566.0,281.0 L716.0,281.0" fill="none" stroke="#2f5fa8" stroke-width="2" stroke-linejoin="round" marker-end="url(#a2f5fa8)"/>
+<text x="641.0" y="263.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="middle">/virtual_accel_cmd</text>
+<text x="641.0" y="274.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="middle">(Tx, Ty, Tz)</text>
+<path d="M916.0,281.0 L1066.0,281.0" fill="none" stroke="#2f5fa8" stroke-width="2" stroke-linejoin="round" marker-end="url(#a2f5fa8)"/>
+<text x="991.0" y="263.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="middle">/wheel_effort_</text>
+<text x="991.0" y="274.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="middle">controller/commands</text>
+<text x="991.0" y="299.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="middle">[N·m] × 3</text>
+<path d="M816.0,310.0 L816.0,354.0" fill="none" stroke="#999999" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="2,3" marker-end="url(#a999999)"/>
+<text x="822.0" y="336.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#999999" text-anchor="start">/wheel_cmd</text>
+<path d="M1166.0,310.0 L1166.0,354.0" fill="none" stroke="#666666" stroke-width="2" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<path d="M1166.0,412.0 L1166.0,456.0" fill="none" stroke="#666666" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<path d="M1096.0,410.0 L1096.0,432.0 L816.0,432.0 L816.0,456.0" fill="none" stroke="#666666" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<path d="M716.0,477.0 L566.0,477.0" fill="none" stroke="#2f5fa8" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a2f5fa8)"/>
+<text x="641.0" y="471.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="middle">/imu/data</text>
+<path d="M1166.0,514.0 L1166.0,530.0 L606.0,530.0 L606.0,499.0 L566.0,499.0" fill="none" stroke="#2f5fa8" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#a2f5fa8)"/>
+<text x="936.0" y="526.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="middle">/joint_states</text>
+<path d="M496.0,456.0 L496.0,310.0" fill="none" stroke="#2f5fa8" stroke-width="2" stroke-linejoin="round" marker-end="url(#a2f5fa8)"/>
+<text x="502.0" y="374.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="start">/ballbot/state</text>
+<text x="502.0" y="385.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="start">Float64MultiArray[10]</text>
+<path d="M216.0,377.0 L396.0,377.0 L396.0,310.0" fill="none" stroke="#b5483a" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#ab5483a)"/>
+<text x="402.0" y="393.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#b5483a" text-anchor="start">/motor_enable</text>
+<path d="M856.0,514.0 L856.0,544.0 L238.0,544.0 L238.0,395.0 L216.0,395.0" fill="none" stroke="#b5483a" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#ab5483a)"/>
+<text x="546.0" y="540.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#b5483a" text-anchor="middle">/imu/data</text>
+<path d="M366.0,485.0 L264.0,485.0 L264.0,302.0 L216.0,302.0" fill="none" stroke="#2f5fa8" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="6,4" marker-end="url(#a2f5fa8)"/>
+<text x="270.0" y="477.0" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', monospace" font-size="9.5" font-weight="normal" fill="#2f5fa8" text-anchor="start">/ballbot/state</text>
+</svg>

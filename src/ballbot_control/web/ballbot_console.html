@@ -1,0 +1,765 @@
+<!doctype html>
+<!--
+  Ballbot Console — web GUI for ROS2 via rosbridge (no external libraries)
+
+  Run on the robot / PC:
+    sudo apt install ros-$ROS_DISTRO-rosbridge-suite
+    ros2 launch rosbridge_server rosbridge_websocket_launch.xml      # ws://<ip>:9090
+  Then open this file in a browser: it connects to ws://localhost:9090 automatically (retries every 2 s).
+  Other URL: ballbot_console.html?ws=ws://<ip>:9090    Demo (built-in simulation, no ROS): ballbot_console.html?demo
+
+  Topic contract (edit CFG below to match your nodes):
+    SUB  /imu/data          sensor_msgs/msg/Imu          roll/pitch/yaw + wx wy wz
+    SUB  /joint_states      sensor_msgs/msg/JointState   wheel_1..3_joint velocity
+    SUB  /ballbot/pose      turtlesim/msg/Pose           robot x, y, theta (+ linear/angular velocity) – like turtlesim
+         (or /odom nav_msgs/msg/Odometry – choose under the Navigation map; geometry_msgs/msg/Pose2D also works)
+    SUB  /battery_state     sensor_msgs/msg/BatteryState voltage / percentage
+    SUB  /ballbot/mode      std_msgs/msg/String          IDLE | ARMED | BALANCING | MOVING | ESTOP  (from gui_bridge)
+    SUB  /rosout            rcl_interfaces/msg/Log       -> Event log
+    PUB  /goal_pose         geometry_msgs/msg/PoseStamped goal POSITION only (frame odom, orientation = identity → ignore it) – click on the map
+    PUB  /ballbot/command   std_msgs/msg/String          arm | disarm | start_balance | stop_balance |
+                                                          cancel_goal | estop | release_estop
+    PUB  /ballbot/estop     std_msgs/msg/Bool            true = stop, false = release
+  Configured for the Ballbot2 workspace (ballbot_control/gui_bridge.py).
+  If /ballbot/mode is never received, the GUI tracks the state machine locally from the commands it sends.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ballbot Console</title>
+<style>
+:root{
+  --bg:#c9d0da; --panel:#3b3a85; --pill:#fff; --ink:#1d1d2b; --txt:#fff; --muted:#bdbcea;
+  --green:#6fd35a; --yellow:#f6d55c; --red:#f2302c; --key:#66666f;
+  --roll:#ff9f43; --pitch:#48dbfb; --limit:#ff5252;
+}
+/* everything scales with the window: 1rem ≈ 10px (683×650) … 14px (big screens) */
+html{font-size:clamp(10px, min(1.45vw, 1.6vh), 14px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
+.wrap{height:100vh;height:100dvh;padding:.5rem;display:grid;gap:.5rem;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:auto minmax(12rem,1fr) minmax(9.6rem,.85fr) minmax(6rem,1fr) minmax(6.8rem,.75fr);
+  grid-template-areas:
+    "head head head"
+    "mode att pre"
+    "map map goal"
+    "map map log"
+    "graph graph wheel"}
+.panel{background:var(--panel);border-radius:1rem;padding:.55rem .7rem;min-width:0;min-height:0;overflow:hidden;
+  display:flex;flex-direction:column;gap:.4rem;box-shadow:0 2px 5px rgba(20,20,60,.18)}
+.panel h2{margin:0;font-size:.82rem;font-weight:700;display:flex;align-items:center;gap:.5rem;white-space:nowrap}
+header.panel{grid-area:head;flex-direction:row;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.4rem .8rem;border-radius:1.2rem}
+header h1{font-size:1rem;margin:0 .4rem 0 0;white-space:nowrap}
+.conn{margin-left:auto;display:flex;align-items:center;gap:.3rem}
+.conn input{width:9.5rem;border:0;border-radius:999px;padding:.25rem .6rem;font:inherit;font-size:.78rem;color:var(--ink)}
+.conn button{font-size:.78rem;padding:.25rem .6rem}
+.hz{font-size:.72rem;color:var(--muted);min-width:3.2rem;text-align:right;font-variant-numeric:tabular-nums}
+.badge{border-radius:999px;padding:.2rem .7rem;font-size:.8rem;color:var(--ink);font-weight:500;min-width:5.2rem;text-align:center;white-space:nowrap}
+.ok{background:var(--green)}.warn{background:var(--yellow)}.bad{background:var(--red);color:#fff}.off{background:#8b8b99;color:#fff}
+.pill{position:relative;overflow:hidden;background:var(--pill);color:var(--ink);border-radius:999px;
+  padding:.28rem .7rem;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;gap:.4rem;white-space:nowrap}
+.row{display:flex;gap:.4rem}.row>*{flex:1;min-width:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:.32rem .5rem;background:#fff;color:var(--ink);
+  font-size:.82rem;transition:filter .1s,transform .05s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button:hover:not(:disabled){filter:brightness(.92)} button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn-green{background:var(--green)}.btn-yellow{background:var(--yellow)}
+.btn-red{background:var(--red);color:#fff;font-weight:600;padding:.45rem}
+.btn-red.latched{background:#fff;color:var(--red);outline:2px solid var(--red)}
+.mini{font-size:.7rem;padding:.1rem .6rem;margin-left:auto}
+.muted{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fill{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:.4rem;min-height:0}
+.steps{justify-content:center;gap:.15rem;font-size:.7rem;border-radius:.8rem;padding:.25rem .3rem}
+.step{padding:.1rem .35rem;border-radius:999px;color:#777}
+.step.on{background:var(--panel);color:#fff}.step.estop{background:var(--red);color:#fff}
+/* canvases fill the space left in their panel (absolute → no layout feedback) */
+.cv{position:relative;flex:1 1 0;min-height:3rem}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.graphcv canvas,.mapcv canvas{border-radius:.5rem}
+.mapcv canvas{cursor:crosshair;touch-action:none}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;color:var(--ink);border-radius:.7rem;
+  padding:.25rem .4rem;font-size:.72rem;text-align:center;font-variant-numeric:tabular-nums;row-gap:.1rem}
+.readout span{white-space:nowrap}
+.chkgrid{display:grid;grid-template-columns:1fr;gap:.35rem;flex:1;align-content:space-evenly}
+.chkgrid .pill{font-size:.74rem;padding:.28rem .55rem}
+.chk.pass{color:#1f8f3a}.chk.fail{color:var(--red)}.chk.na{color:#b8860b}
+.wheel b{font-variant-numeric:tabular-nums}
+.bar{position:absolute;left:0;bottom:0;height:3px;background:var(--green);width:0;transition:width .1s}
+.bar.neg{background:var(--pitch)}
+.legend{margin-left:auto;display:flex;gap:.7rem;font-weight:600;font-size:.7rem}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.25rem;overflow:auto;flex:1;min-height:0}
+.logitem{border-radius:.6rem;justify-content:flex-start;font-size:.7rem;padding:.18rem .55rem;gap:.4rem;flex:none}
+.logitem .lt{font-variant-numeric:tabular-nums;color:#555}
+.logitem .ll{font-weight:700;font-size:.62rem}
+.logitem.info .ll{color:#2a6fdb}.logitem.warn .ll{color:#b8860b}.logitem.error .ll{color:var(--red)}
+.logitem .lm{overflow:hidden;text-overflow:ellipsis}
+.mapbar{display:flex;align-items:center;gap:.4rem}
+.mapbar button{font-size:.72rem;padding:.2rem .6rem;flex:none}
+.mapbar .muted{margin-left:auto}
+.tog{display:flex;align-items:center;gap:.3rem;font-size:.72rem;color:var(--muted);white-space:nowrap;cursor:pointer}
+.tog input{accent-color:var(--green);margin:0}
+.pose{font-variant-numeric:tabular-nums}
+.stale{color:var(--red);font-style:normal;font-size:.7rem;font-weight:700}
+#poseSrc{font:inherit;font-size:.72rem;border:0;border-radius:999px;padding:.15rem .4rem;color:var(--ink);min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+.fields label{display:flex;flex-direction:column;font-size:.68rem;color:var(--muted);gap:.1rem}
+.fields input{width:100%;min-width:0;border:0;background:#fff;border-radius:.5rem;padding:.25rem .4rem;font:inherit;
+  font-size:.82rem;text-align:right;color:var(--ink)}
+#pMode{grid-area:mode}#pAtt{grid-area:att}#pPre{grid-area:pre}#pWheel{grid-area:wheel}
+#pLog{grid-area:log}#pGraph{grid-area:graph}#pMap{grid-area:map}#pGoal{grid-area:goal}
+/* phone / very narrow window: stack and scroll */
+@media (max-width:560px){
+  html{font-size:13px}
+  .wrap{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:none;
+    grid-template-areas:"head" "mode" "att" "pre" "map" "goal" "log" "graph" "wheel"}
+  #pAtt .cv{flex:none;height:11rem}#pGraph .cv{flex:none;height:8rem}#pMap .cv{flex:none;height:16rem}
+  #pLog{height:12rem}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="panel">
+    <h1>Ballbot Console</h1>
+    <span id="bLink" class="badge off">Offline</span>
+    <span id="bBatt" class="badge off">Battery --</span>
+    <span id="bState" class="badge off">Disarmed</span>
+    <div class="conn">
+      <input id="url" type="text" value="ws://localhost:9090" title="rosbridge URL">
+      <button id="btnConn" class="btn-green">Connect</button>
+      <button id="btnDemo">Demo</button>
+      <span class="hz" id="hzImu" title="IMU rate">--</span>
+    </div>
+  </header>
+
+  <section class="panel" id="pMode">
+    <h2>Mode Control</h2>
+    <div class="fill">
+      <div class="pill steps">
+        <span class="step" data-s="1">1 Idle</span>→<span class="step" data-s="2">2 Arm</span>→<span class="step" data-s="3">3 Bal</span>→<span class="step" data-s="4">4 Move</span>
+      </div>
+      <div class="row"><button id="btnArm">Arm motor</button><button id="btnDisarm">Disarm</button></div>
+      <div class="row"><button id="btnBal" class="btn-green">Start balance</button><button id="btnStop" class="btn-yellow">Stop balance</button></div>
+      <button id="btnEstop" class="btn-red">Emergency Stop</button>
+    </div>
+  </section>
+
+  <section class="panel" id="pAtt">
+    <h2>Attitude</h2>
+    <div class="cv"><canvas id="att"></canvas></div>
+    <div class="readout">
+      <span>roll <b id="vRoll">0.0</b>°</span><span>pitch <b id="vPitch">0.0</b>°</span><span>yaw <b id="vYaw">0.0</b>°</span>
+      <span>wx <b id="vWx">0.00</b></span><span>wy <b id="vWy">0.00</b></span><span>wz <b id="vWz">0.00</b></span>
+    </div>
+  </section>
+
+  <section class="panel" id="pPre">
+    <h2>Pre-flight checks</h2>
+    <div class="chkgrid">
+      <div class="pill"><span>Emergency</span><b id="cEm" class="chk">--</b></div>
+      <div class="pill"><span>Start angle</span><b id="cAng" class="chk">--</b></div>
+      <div class="pill"><span>Battery</span><b id="cBat" class="chk">--</b></div>
+      <div class="pill"><span>Link</span><b id="cLink" class="chk">--</b></div>
+    </div>
+  </section>
+
+  <section class="panel" id="pWheel">
+    <h2>Wheels &amp; Driver</h2>
+    <div class="fill" id="wheels"></div>
+  </section>
+
+  <section class="panel" id="pLog">
+    <h2>Event log <button id="btnClr" class="mini">clear</button></h2>
+    <ul id="log" class="log"></ul>
+  </section>
+
+  <section class="panel" id="pGraph">
+    <h2>Graph history
+      <span class="legend"><span style="color:var(--roll)">roll</span><span style="color:var(--pitch)">pitch</span><span style="color:var(--limit)">limit</span></span>
+    </h2>
+    <div class="cv graphcv"><canvas id="graph"></canvas></div>
+  </section>
+
+  <section class="panel" id="pMap">
+    <h2 title="click = goal position · drag = pan · scroll = zoom · Esc = cancel goal">Navigation <span class="muted">click = goal · drag = pan · scroll = zoom</span></h2>
+    <div class="cv mapcv"><canvas id="map"></canvas></div>
+    <div class="mapbar"><button id="btnCenter">Center</button><button id="btnTrail">Clear trail</button>
+      <label class="tog"><input type="checkbox" id="follow"> follow</label>
+      <select id="poseSrc" title="Robot position source"><option value="pose"></option><option value="odom"></option></select><span class="muted" id="posV">x 0.00 · y 0.00 · 0°</span></div>
+  </section>
+
+  <section class="panel" id="pGoal">
+    <h2>Goal pose</h2>
+    <div class="fill">
+      <div class="fields">
+        <label>x [m]<input id="gx" type="number" step="0.05" value="0.50"></label>
+        <label>y [m]<input id="gy" type="number" step="0.05" value="0.00"></label>
+      </div>
+      <div class="row"><button id="btnGo" class="btn-green">Send goal</button><button id="btnCancel" class="btn-yellow">Cancel</button></div>
+      <label class="tog"><input type="checkbox" id="autoSend" checked> send goal immediately on map click</label>
+      <div class="pill pose"><span>Robot <i id="rState" class="stale"></i></span><span>x <b id="rX">0.00</b> y <b id="rY">0.00</b></span></div>
+      <div class="pill"><b id="gStat">no goal</b><span id="gDist">--</span></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ========================= configuration ========================= */
+const CFG = {
+  topics: {
+    imu:     ['/imu/data',        'sensor_msgs/msg/Imu'],
+    joints:  ['/joint_states',    'sensor_msgs/msg/JointState'],
+    pose:    ['/ballbot/pose',    'turtlesim/msg/Pose'],   // x, y, theta, linear_velocity, angular_velocity
+    odom:    ['/odom',            'nav_msgs/msg/Odometry'],
+    battery: ['/battery_state',   'sensor_msgs/msg/BatteryState'],
+    state:   ['/ballbot/mode',    'std_msgs/msg/String'],   // Ballbot2: /ballbot/state is the LQR state vector
+    rosout:  ['/rosout',          'rcl_interfaces/msg/Log'],
+    goal:    ['/goal_pose',       'geometry_msgs/msg/PoseStamped'],
+    command: ['/ballbot/command', 'std_msgs/msg/String'],
+    estop:   ['/ballbot/estop',   'std_msgs/msg/Bool'],
+  },
+  wheelJoints: ['wheel_1_joint', 'wheel_2_joint', 'wheel_3_joint'],
+  frameId: 'odom',
+  poseSource: 'pose',     // 'pose' (turtlesim-style) or 'odom'
+  poseTimeoutMs: 1000,
+  tiltLimitDeg: 10,       // red lines / limit circle
+  startAngleDeg: 5,       // pre-flight: |roll|,|pitch| must be below this to arm
+  attitudeRangeDeg: 20,   // full scale of attitude plot and graph
+  batteryMinV: 11.1, batteryMinPct: 0.20,
+  maxLin: 0.30, maxAng: 1.0,   // demo-sim speed limits
+  historySec: 10,
+  goalTolM: 0.05,          // = gui_bridge goal_tolerance
+  rosoutMinLevel: 20,     // 10 debug, 20 info, 30 warn, 40 error
+  // from ballbot_params_from_cad.yaml (used by demo kinematics + bars)
+  rK: 0.08998, rW: 0.035, alphaDeg: 45.08, betasDeg: [0, 120, 240], wheelMax: 30,
+};
+
+/* ========================= helpers ========================= */
+const $ = id => document.getElementById(id);
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function quatToEuler(q) {
+  const { x, y, z, w } = q;
+  const roll = Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+  const sp = 2 * (w * y - z * x);
+  const pitch = Math.abs(sp) >= 1 ? Math.sign(sp) * Math.PI / 2 : Math.asin(sp);
+  const yaw = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+  return { roll, pitch, yaw };
+}
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, r.width, r.height];
+}
+
+/* ========================= event log ========================= */
+const logEl = $('log');
+function log(level, msg) {
+  const li = document.createElement('li');
+  li.className = 'pill logitem ' + level;
+  li.innerHTML = `<span class="lt">${new Date().toTimeString().slice(0, 8)}</span><span class="ll">${level.toUpperCase()}</span><span class="lm"></span>`;
+  li.querySelector('.lm').textContent = msg;
+  li.title = msg;
+  logEl.prepend(li);
+  while (logEl.children.length > 100) logEl.lastChild.remove();
+}
+$('btnClr').onclick = () => { logEl.innerHTML = ''; };
+
+/* ========================= rosbridge client ========================= */
+class Bridge {
+  constructor() { this.ws = null; this.handlers = {}; this.adv = new Set(); this.onstatus = () => {}; }
+  get ok() { return !!this.ws && this.ws.readyState === 1; }
+  connect(url) {
+    this.close();
+    try { this.ws = new WebSocket(url); } catch (e) { log('error', 'Bad URL: ' + e.message); this.onstatus(false); return; }
+    this.ws.onopen = () => { this.adv.clear(); for (const t in this.handlers) this._sub(t); this.onstatus(true); };
+    this.ws.onclose = () => { this.ws = null; this.onstatus(false); };
+    this.ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.op === 'publish' && this.handlers[m.topic]) this.handlers[m.topic].cb(m.msg);
+      else if (m.op === 'status' && (m.level === 'error' || m.level === 'warning')) log('warn', 'rosbridge: ' + m.msg);
+    };
+  }
+  close() { if (this.ws) { this.ws.onclose = null; this.ws.close(); this.ws = null; this.onstatus(false); } }
+  subscribe([topic, type], cb, throttle = 0) { this.handlers[topic] = { type, cb, throttle }; if (this.ok) this._sub(topic); }
+  unsubscribe(topic) { if (!this.handlers[topic]) return; delete this.handlers[topic]; if (this.ok) this._send({ op: 'unsubscribe', topic }); }
+  _sub(t) { const h = this.handlers[t]; this._send({ op: 'subscribe', topic: t, type: h.type, throttle_rate: h.throttle, queue_length: 1 }); }
+  publish([topic, type], msg) {
+    if (!this.ok) return false;
+    if (!this.adv.has(topic)) { this._send({ op: 'advertise', topic, type }); this.adv.add(topic); }
+    this._send({ op: 'publish', topic, msg }); return true;
+  }
+  _send(o) { this.ws.send(JSON.stringify(o)); }
+}
+const bridge = new Bridge();
+
+/* ========================= robot state ========================= */
+const S = {
+  roll: 0, pitch: 0, yaw: 0, wx: 0, wy: 0, wz: 0,
+  wheels: [0, 0, 0], x: 0, y: 0, th: 0, v: 0, w: 0, lastPose: 0,
+  battV: NaN, battPct: NaN,
+  mode: 'IDLE', estop: false, stateFromRobot: false,
+  goal: null, goalResult: 'no goal', trail: [],
+  lastImu: 0, imuCount: 0, imuHz: 0,
+  demo: true, connected: false,
+};
+const MODES = ['IDLE', 'ARMED', 'BALANCING', 'MOVING', 'ESTOP'];
+const active = () => S.mode === 'BALANCING' || S.mode === 'MOVING';
+function setMode(m) {
+  if (m === S.mode) return;
+  const quiet = (S.mode === 'BALANCING' && m === 'MOVING') || (S.mode === 'MOVING' && m === 'BALANCING');
+  S.mode = m;
+  if (!quiet) log(m === 'ESTOP' ? 'error' : 'info', 'State → ' + m);
+}
+function resetState() {
+  Object.assign(S, { roll: 0, pitch: 0, yaw: 0, wx: 0, wy: 0, wz: 0, wheels: [0, 0, 0], x: 0, y: 0, th: 0, v: 0, w: 0, lastPose: 0,
+    battV: NaN, battPct: NaN, mode: 'IDLE', estop: false, stateFromRobot: false, goal: null,
+    goalResult: 'no goal', trail: [], lastImu: 0, imuCount: 0, imuHz: 0 });
+  Object.assign(sim, { vx: 0, vy: 0, wz: 0, t0: performance.now() / 1000 });
+  hist.length = 0;
+}
+
+/* ========================= subscriptions (real robot) ========================= */
+bridge.subscribe(CFG.topics.imu, m => {
+  if (S.demo) return;
+  const e = quatToEuler(m.orientation);
+  S.roll = e.roll; S.pitch = e.pitch; S.yaw = e.yaw;
+  S.wx = m.angular_velocity.x; S.wy = m.angular_velocity.y; S.wz = m.angular_velocity.z;
+  S.lastImu = performance.now(); S.imuCount++;
+});
+bridge.subscribe(CFG.topics.joints, m => {
+  if (S.demo) return;
+  CFG.wheelJoints.forEach((n, i) => {
+    const k = m.name.indexOf(n);
+    if (k >= 0 && m.velocity && m.velocity.length > k) S.wheels[i] = m.velocity[k];
+  });
+}, 50);
+// robot position: turtlesim-style Pose (x, y, theta) or nav_msgs/Odometry
+function onPose(m) {
+  if (S.demo) return;
+  S.x = m.x; S.y = m.y; S.th = m.theta;
+  if (m.linear_velocity !== undefined) S.v = m.linear_velocity;
+  if (m.angular_velocity !== undefined) S.w = m.angular_velocity;
+  S.lastPose = performance.now();
+}
+function onOdom(m) {
+  if (S.demo) return;
+  S.x = m.pose.pose.position.x; S.y = m.pose.pose.position.y;
+  S.th = quatToEuler(m.pose.pose.orientation).yaw;
+  S.v = Math.hypot(m.twist.twist.linear.x, m.twist.twist.linear.y); S.w = m.twist.twist.angular.z;
+  S.lastPose = performance.now();
+}
+function setPoseSource(src) {
+  CFG.poseSource = src;
+  bridge.unsubscribe(CFG.topics.pose[0]); bridge.unsubscribe(CFG.topics.odom[0]);
+  if (src === 'pose') bridge.subscribe(CFG.topics.pose, onPose, 30);
+  else bridge.subscribe(CFG.topics.odom, onOdom, 30);
+  S.lastPose = 0; S.trail = [];
+  log('info', 'Robot position from ' + (src === 'pose' ? CFG.topics.pose.join(' ') : CFG.topics.odom.join(' ')));
+}
+bridge.subscribe(CFG.topics.battery, m => {
+  if (S.demo) return;
+  S.battV = m.voltage ?? NaN;
+  let p = m.percentage; if (p == null || isNaN(p)) p = NaN; else if (p > 1) p /= 100;
+  S.battPct = p;
+}, 500);
+bridge.subscribe(CFG.topics.state, m => {
+  if (S.demo) return;
+  const st = String(m.data).trim().toUpperCase();
+  if (!MODES.includes(st)) return;
+  S.stateFromRobot = true; S.estop = st === 'ESTOP'; setMode(st);
+});
+bridge.subscribe(CFG.topics.rosout, m => {
+  if (S.demo || m.level < CFG.rosoutMinLevel) return;
+  log(m.level >= 40 ? 'error' : m.level >= 30 ? 'warn' : 'info', `[${m.name}] ${m.msg}`);
+});
+
+{ const sel = $('poseSrc');
+  sel.options[0].textContent = CFG.topics.pose[0] + ' (Pose)';
+  sel.options[1].textContent = CFG.topics.odom[0] + ' (Odom)';
+  sel.value = CFG.poseSource;
+  sel.onchange = () => setPoseSource(sel.value);
+  setPoseSource(CFG.poseSource); }
+
+/* ========================= connection ========================= */
+let wantConn = false, wasConnected = false, retryLogged = false;
+bridge.onstatus = ok => {
+  S.connected = ok;
+  if (ok) { log('info', 'Connected to ' + $('url').value); wasConnected = true; retryLogged = false; }
+  else if (wantConn) {
+    if (wasConnected) log('warn', 'Disconnected – retrying…');
+    else if (!retryLogged) { log('warn', 'Cannot reach rosbridge at ' + $('url').value + ' – retrying…'); retryLogged = true; }
+    wasConnected = false;
+    setTimeout(() => { if (wantConn && !bridge.ok) bridge.connect($('url').value.trim()); }, 2000);
+  }
+};
+function setDemo(on) {
+  wantConn = false; bridge.close();
+  S.demo = on; resetState();
+  log('info', on ? 'Demo mode (simulated robot)' : 'Live mode');
+}
+$('btnConn').onclick = () => {
+  if (wantConn) { wantConn = false; bridge.close(); log('info', 'Disconnected by user'); return; }
+  setDemo(false); wantConn = true; wasConnected = false; bridge.connect($('url').value.trim());
+};
+$('btnDemo').onclick = () => setDemo(true);
+setInterval(() => { S.imuHz = S.imuCount; S.imuCount = 0; }, 1000);
+const fresh = () => performance.now() - S.lastImu < 500;
+
+/* ========================= commands ========================= */
+function localTransition(c) {
+  const m = S.mode;
+  switch (c) {
+    case 'arm': if (m === 'IDLE') setMode('ARMED'); break;
+    case 'disarm': if (m === 'ARMED') setMode('IDLE'); break;
+    case 'start_balance': if (m === 'ARMED') setMode('BALANCING'); break;
+    case 'stop_balance': if (active()) { S.goal = null; setMode('ARMED'); } break;
+    case 'estop': S.estop = true; S.goal = null; setMode('ESTOP'); break;
+    case 'release_estop': S.estop = false; setMode('IDLE'); break;
+  }
+}
+function sendCommand(c) {
+  log('info', '→ command: ' + c);
+  if (!S.demo && !bridge.publish(CFG.topics.command, { data: c })) {
+    log(c === 'estop' ? 'error' : 'warn', `Not connected – "${c}" NOT sent`); return false;
+  }
+  if (S.demo || !S.stateFromRobot) localTransition(c);
+  return true;
+}
+$('btnArm').onclick = () => sendCommand('arm');
+$('btnDisarm').onclick = () => sendCommand('disarm');
+$('btnBal').onclick = () => sendCommand('start_balance');
+$('btnStop').onclick = () => sendCommand('stop_balance');
+$('btnEstop').onclick = () => {
+  if (!S.estop && S.mode !== 'ESTOP') {
+    if (!S.demo) bridge.publish(CFG.topics.estop, { data: true });
+    sendCommand('estop');
+  } else {
+    if (!S.demo) bridge.publish(CFG.topics.estop, { data: false });
+    sendCommand('release_estop');
+  }
+};
+
+/* ========================= keyboard ========================= */
+const typing = e => ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
+window.addEventListener('keydown', e => {
+  if (typing(e)) return;
+  if (e.key === 'Escape') cancelGoal();
+});
+
+/* ========================= goal ========================= */
+function inputPose() { return { x: +$('gx').value || 0, y: +$('gy').value || 0 }; }
+function sendGoal() {
+  if (!active()) { log('warn', 'Goal not sent – Start balance first (position kept in Goal pose)'); return; }
+  const g = inputPose();
+  if (!S.demo) {
+    const now = Date.now();
+    const ok = bridge.publish(CFG.topics.goal, {
+      header: { frame_id: CFG.frameId, stamp: { sec: Math.floor(now / 1000), nanosec: (now % 1000) * 1e6 } },
+      pose: { position: { x: g.x, y: g.y, z: 0 }, orientation: { x: 0, y: 0, z: 0, w: 1 } },   // position only – orientation not used
+    });
+    if (!ok) { log('warn', 'Not connected – goal NOT sent'); return; }
+  }
+  S.goal = g; S.goalResult = 'active';
+  log('info', `Goal → x ${g.x.toFixed(2)}  y ${g.y.toFixed(2)}`);
+}
+function cancelGoal(reason) {
+  if (!S.goal) return;
+  S.goal = null; S.goalResult = 'cancelled';
+  if (!S.demo) bridge.publish(CFG.topics.command, { data: 'cancel_goal' });
+  log('info', 'Goal cancelled' + (reason ? ' (' + reason + ')' : ''));
+}
+$('btnGo').onclick = sendGoal;
+$('btnCancel').onclick = () => cancelGoal();
+function goalCheck() {
+  if (!S.goal) return;
+  const d = Math.hypot(S.goal.x - S.x, S.goal.y - S.y);
+  if (d < CFG.goalTolM) { S.goal = null; S.goalResult = 'reached ✓'; log('info', 'Goal reached'); }
+  else if (!active()) { S.goal = null; S.goalResult = 'aborted'; log('warn', 'Goal aborted (not balancing)'); }
+}
+
+/* ========================= demo simulation ========================= */
+const sim = { vx: 0, vy: 0, wz: 0, t0: performance.now() / 1000 };
+const AL = CFG.alphaDeg * D2R;
+const A = CFG.betasDeg.map(b => [-Math.cos(AL) * Math.cos(b * D2R), -Math.cos(AL) * Math.sin(b * D2R), Math.sin(AL)]);
+function simStep(dt) {
+  const t = performance.now() / 1000;
+  let vxw = 0, vyw = 0, wz = 0;
+  if (active()) {
+    if (S.goal) {
+      const dx = S.goal.x - S.x, dy = S.goal.y - S.y, d = Math.hypot(dx, dy);
+      const sp = Math.min(CFG.maxLin, 0.9 * d);
+      if (d > 1e-3) { vxw = dx / d * sp; vyw = dy / d * sp; }
+    }
+  }
+  const k = 3.0;
+  const ax = (vxw - sim.vx) * k, ay = (vyw - sim.vy) * k;
+  sim.vx += ax * dt; sim.vy += ay * dt; sim.wz += (wz - sim.wz) * Math.min(1, dt * 5);
+  S.v = Math.hypot(sim.vx, sim.vy); S.w = sim.wz;
+  S.x += sim.vx * dt; S.y += sim.vy * dt; S.th = wrap(S.th + sim.wz * dt); S.yaw = S.th;
+  if (active()) setMode(Math.hypot(sim.vx, sim.vy) > 0.01 || Math.abs(sim.wz) > 0.05 || S.goal ? 'MOVING' : 'BALANCING');
+
+  // body tilts into acceleration (+ small balancing wobble)
+  const c = Math.cos(S.th), s = Math.sin(S.th);
+  const abx = c * ax + s * ay, aby = -s * ax + c * ay;
+  let tr, tp;
+  if (active()) {
+    const wob = 0.4 * Math.sin(2.1 * t) + 0.25 * Math.sin(3.7 * t + 1) + (Math.random() - 0.5) * 0.15;
+    tp = Math.atan(abx / 9.81) + wob * D2R;
+    tr = -Math.atan(aby / 9.81) + (0.35 * Math.sin(2.6 * t + 0.5) + (Math.random() - 0.5) * 0.15) * D2R;
+  } else { tr = 1.2 * D2R; tp = -2.0 * D2R; }
+  const pr = S.roll, pp = S.pitch, f = Math.min(1, dt * 8);
+  S.roll += (tr - S.roll) * f; S.pitch += (tp - S.pitch) * f;
+  S.wx = S.wx * 0.8 + 0.2 * (S.roll - pr) / Math.max(dt, 1e-3);
+  S.wy = S.wy * 0.8 + 0.2 * (S.pitch - pp) / Math.max(dt, 1e-3);
+  S.wz = sim.wz;
+
+  // wheel speeds: psi_i = -(rK/rW) * (omega_ball - omega_body) . a_i  (body frame)
+  const vbx = c * sim.vx + s * sim.vy, vby = -s * sim.vx + c * sim.vy;
+  const om = [-vby / CFG.rK, vbx / CFG.rK, -sim.wz];
+  S.wheels = A.map(a => -(CFG.rK / CFG.rW) * (om[0] * a[0] + om[1] * a[1] + om[2] * a[2]) +
+    (active() ? (Math.random() - 0.5) * 0.3 : 0));
+
+  S.battV = Math.max(10.9, 12.6 - (t - sim.t0) * 0.0008);
+  S.battPct = clamp((S.battV - 10.5) / (12.6 - 10.5), 0, 1);
+}
+
+/* ========================= checks + UI ========================= */
+function batteryOk() {
+  if (!isNaN(S.battPct)) return S.battPct >= CFG.batteryMinPct;
+  if (!isNaN(S.battV) && S.battV > 0) return S.battV >= CFG.batteryMinV;
+  return null; // unknown – not blocking
+}
+function checks() {
+  const em = !S.estop && S.mode !== 'ESTOP';
+  const ang = Math.abs(S.roll * R2D) < CFG.startAngleDeg && Math.abs(S.pitch * R2D) < CFG.startAngleDeg;
+  const bat = batteryOk();
+  const link = S.demo || (S.connected && fresh());
+  return { em, ang, bat, link, all: em && ang && bat !== false && link };
+}
+function setChk(id, v) {
+  const e = $(id);
+  e.textContent = v === null ? 'N/A' : v ? 'OK' : 'FAIL';
+  e.className = 'chk ' + (v === null ? 'na' : v ? 'pass' : 'fail');
+}
+function setBadge(id, cls, txt) { const e = $(id); e.className = 'badge ' + cls; e.textContent = txt; }
+
+const wheelEls = CFG.wheelJoints.map((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'pill wheel';
+  d.innerHTML = `<span>wheel ${i + 1}</span><span><b>0.00</b> rad/s</span><i class="bar"></i>`;
+  $('wheels').appendChild(d);
+  return { v: d.querySelector('b'), bar: d.querySelector('.bar') };
+});
+
+function updateUI() {
+  const c = checks();
+  setChk('cEm', c.em); setChk('cAng', c.ang); setChk('cBat', c.bat); setChk('cLink', c.link);
+
+  if (S.demo) setBadge('bLink', 'warn', 'Demo');
+  else if (S.connected && fresh()) setBadge('bLink', 'ok', 'Link OK');
+  else if (S.connected) setBadge('bLink', 'warn', 'No IMU data');
+  else setBadge('bLink', 'bad', wantConn ? 'Connecting…' : 'Offline');
+
+  const b = batteryOk();
+  const btxt = !isNaN(S.battPct) ? `Battery ${(S.battPct * 100).toFixed(0)}%` : !isNaN(S.battV) && S.battV > 0 ? `Battery ${S.battV.toFixed(1)} V` : 'Battery --';
+  setBadge('bBatt', b === null ? 'off' : b ? 'ok' : 'bad', btxt);
+
+  const st = { IDLE: ['off', 'Disarmed'], ARMED: ['warn', 'Armed'], BALANCING: ['ok', 'Balancing'], MOVING: ['ok', 'Moving'], ESTOP: ['bad', 'E-STOP'] }[S.mode];
+  setBadge('bState', st[0], st[1]);
+
+  const idx = { IDLE: 1, ARMED: 2, BALANCING: 3, MOVING: 4 }[S.mode] || 0;
+  document.querySelectorAll('.step').forEach(e => {
+    e.classList.toggle('on', +e.dataset.s === idx);
+    e.classList.toggle('estop', S.mode === 'ESTOP');
+  });
+
+  const m = S.mode;
+  $('btnArm').disabled = !(m === 'IDLE' && c.all);
+  $('btnDisarm').disabled = m !== 'ARMED';
+  $('btnBal').disabled = m !== 'ARMED';
+  $('btnStop').disabled = !active();
+  $('btnGo').disabled = !active();
+  $('btnCancel').disabled = !S.goal;
+  const es = S.estop || m === 'ESTOP';
+  $('btnEstop').textContent = es ? 'Release E-Stop' : 'Emergency Stop';
+  $('btnEstop').classList.toggle('latched', es);
+
+  $('vRoll').textContent = (S.roll * R2D).toFixed(1);
+  $('vPitch').textContent = (S.pitch * R2D).toFixed(1);
+  $('vYaw').textContent = (S.yaw * R2D).toFixed(1);
+  $('vWx').textContent = S.wx.toFixed(2); $('vWy').textContent = S.wy.toFixed(2); $('vWz').textContent = S.wz.toFixed(2);
+  const poseOk = S.demo || performance.now() - S.lastPose < CFG.poseTimeoutMs;
+  $('rX').textContent = S.x.toFixed(2); $('rY').textContent = S.y.toFixed(2);
+  $('rState').textContent = poseOk ? '' : 'no pose';
+
+  S.wheels.forEach((w, i) => {
+    wheelEls[i].v.textContent = w.toFixed(2);
+    wheelEls[i].bar.style.width = clamp(Math.abs(w) / CFG.wheelMax * 100, 0, 100) + '%';
+    wheelEls[i].bar.classList.toggle('neg', w < 0);
+  });
+
+  $('posV').textContent = `speed ${S.v.toFixed(2)} m/s`;
+  $('gStat').textContent = S.goal ? 'active' : S.goalResult;
+  $('gDist').textContent = S.goal ? Math.hypot(S.goal.x - S.x, S.goal.y - S.y).toFixed(2) + ' m' : '--';
+
+  $('hzImu').textContent = S.demo ? 'sim' : S.imuHz + ' Hz';
+  $('btnConn').textContent = wantConn ? 'Disconnect' : 'Connect';
+  $('btnConn').className = wantConn ? 'btn-yellow' : 'btn-green';
+}
+
+/* ========================= drawing ========================= */
+const attC = $('att'), grC = $('graph'), mapC = $('map');
+const hist = [];
+function drawAtt() {
+  const [g, W, H] = fitCanvas(attC);
+  g.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, R = Math.max(8, Math.min(W, H) / 2 - 14), rng = CFG.attitudeRangeDeg;
+  const over = Math.max(Math.abs(S.roll), Math.abs(S.pitch)) * R2D > CFG.tiltLimitDeg;
+  const circ = (r, fill) => { g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.fillStyle = fill; g.fill(); };
+  circ(R, '#e6e8f0'); circ(R * CFG.tiltLimitDeg / rng, '#b3b6c4'); circ(R * CFG.startAngleDeg / rng, '#8a8d9c');
+  if (over) { g.beginPath(); g.arc(cx, cy, R * CFG.tiltLimitDeg / rng, 0, 2 * Math.PI); g.strokeStyle = '#ff5252'; g.lineWidth = 2; g.stroke(); }
+  g.setLineDash([5, 4]); g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(cx - R - 12, cy); g.lineTo(cx + R + 12, cy); g.moveTo(cx, cy - R - 12); g.lineTo(cx, cy + R + 12); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = '#fff'; g.font = '10px system-ui';
+  g.fillText('+pitch', cx + 4, cy - R - 4); g.fillText('+roll', cx + R - 8, cy - 5);
+  const lr = R * CFG.tiltLimitDeg / rng;
+  g.fillStyle = '#ffd6d6'; g.fillText('limit', cx + lr * 0.75 + 2, cy - lr * 0.75 - 2);
+  let px = S.roll * R2D / rng * R, py = -S.pitch * R2D / rng * R;
+  const n = Math.hypot(px, py); if (n > R) { px *= R / n; py *= R / n; }
+  g.beginPath(); g.arc(cx + px, cy + py, 7, 0, 2 * Math.PI);
+  g.fillStyle = '#f2302c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+}
+function drawGraph() {
+  const [g, W, H] = fitCanvas(grC);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const rng = CFG.attitudeRangeDeg, y = v => H / 2 - clamp(v / rng, -1, 1) * (H / 2 - 8);
+  const hline = (v, col) => { g.strokeStyle = col; g.beginPath(); g.moveTo(0, y(v)); g.lineTo(W, y(v)); g.stroke(); };
+  g.lineWidth = 1.5; g.setLineDash([8, 6]);
+  hline(0, 'rgba(255,255,255,.8)'); hline(CFG.tiltLimitDeg, '#ff5252'); hline(-CFG.tiltLimitDeg, '#ff5252');
+  g.setLineDash([]);
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '10px system-ui';
+  g.fillText(`+${CFG.tiltLimitDeg}°`, 4, y(CFG.tiltLimitDeg) - 3); g.fillText(`-${CFG.tiltLimitDeg}°`, 4, y(-CFG.tiltLimitDeg) + 11);
+  g.fillText(`-${CFG.historySec}s`, 4, 11); g.fillText('now', W - 24, 11);
+  const now = performance.now() / 1000, T = CFG.historySec;
+  for (const [key, col] of [['r', '#ff9f43'], ['p', '#48dbfb']]) {
+    g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath();
+    hist.forEach((h, i) => { const X = W * (1 - (now - h.t) / T), Y = y(h[key]); i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    g.stroke();
+  }
+}
+
+const view = { scale: 120, cx: 0, cy: 0 };
+let drag = null;
+const w2p = (x, y, W, H) => [W / 2 + (x - view.cx) * view.scale, H / 2 - (y - view.cy) * view.scale];
+const p2w = (px, py, W, H) => [(px - W / 2) / view.scale + view.cx, -(py - H / 2) / view.scale + view.cy];
+function drawPoint(g, p, col, W, H, dashed) {
+  const [x, y] = w2p(p.x, p.y, W, H);
+  g.setLineDash(dashed ? [4, 3] : []); g.strokeStyle = col; g.lineWidth = 2;
+  g.beginPath(); g.arc(x, y, 9, 0, 2 * Math.PI); g.stroke();
+  g.setLineDash([]);
+  g.beginPath(); g.moveTo(x - 14, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 14, y);
+  g.moveTo(x, y - 14); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + 14); g.stroke();
+  g.fillStyle = col; g.beginPath(); g.arc(x, y, 2.5, 0, 2 * Math.PI); g.fill();
+}
+function drawMap() {
+  const [g, W, H] = fitCanvas(mapC);
+  if ($('follow').checked) { view.cx = S.x; view.cy = S.y; }
+  g.fillStyle = '#16153a'; g.fillRect(0, 0, W, H);
+  let step = 0.5; while (step * view.scale < 40) step *= 2; while (step * view.scale > 120) step /= 2;
+  const [x0, y1] = p2w(0, 0, W, H), [x1, y0] = p2w(W, H, W, H);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath();
+  for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) { const [px] = w2p(x, 0, W, H); g.moveTo(px, 0); g.lineTo(px, H); }
+  for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const [, py] = w2p(0, y, W, H); g.moveTo(0, py); g.lineTo(W, py); }
+  g.stroke();
+  const [ox, oy] = w2p(0, 0, W, H);
+  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(255,82,82,.8)'; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + 28, oy); g.stroke();
+  g.strokeStyle = 'rgba(111,211,90,.9)'; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox, oy - 28); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '11px system-ui';
+  g.fillText(`grid ${+step.toFixed(3)} m · ${CFG.frameId}`, 8, H - 8);
+
+  if (S.trail.length > 1) {
+    g.strokeStyle = 'rgba(72,219,251,.55)'; g.lineWidth = 1.5; g.beginPath();
+    S.trail.forEach((p, i) => { const [x, y] = w2p(p[0], p[1], W, H); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke();
+  }
+  if (S.goal) {
+    const [gx, gy] = w2p(S.goal.x, S.goal.y, W, H), [rx, ry] = w2p(S.x, S.y, W, H);
+    g.setLineDash([3, 5]); g.strokeStyle = 'rgba(246,213,92,.6)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(rx, ry); g.lineTo(gx, gy); g.stroke(); g.setLineDash([]);
+    drawPoint(g, S.goal, '#f6d55c', W, H, false);
+  }
+  if (!S.goal) drawPoint(g, inputPose(), 'rgba(255,255,255,.45)', W, H, true);
+
+  const [rx, ry] = w2p(S.x, S.y, W, H), rr = Math.max(7, CFG.rK * view.scale);
+  g.beginPath(); g.arc(rx, ry, rr, 0, 2 * Math.PI);
+  g.fillStyle = '#6c6bd1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(rx, ry, 2.5, 0, 2 * Math.PI); g.fill();
+}
+mapC.addEventListener('pointerdown', e => {
+  drag = { px: e.offsetX, py: e.offsetY, cx: view.cx, cy: view.cy, moved: false };
+  mapC.setPointerCapture(e.pointerId);
+});
+mapC.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.offsetX - drag.px, dy = e.offsetY - drag.py;
+  if (Math.hypot(dx, dy) > 5) drag.moved = true;
+  if (drag.moved) { $('follow').checked = false; view.cx = drag.cx - dx / view.scale; view.cy = drag.cy + dy / view.scale; }
+});
+mapC.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const wasClick = !drag.moved; drag = null;
+  if (!wasClick) return;
+  const r = mapC.getBoundingClientRect(), [x, y] = p2w(e.offsetX, e.offsetY, r.width, r.height);
+  $('gx').value = x.toFixed(2); $('gy').value = y.toFixed(2);
+  if ($('autoSend').checked) sendGoal();
+});
+mapC.addEventListener('pointercancel', () => { drag = null; });
+mapC.addEventListener('wheel', e => {
+  e.preventDefault();
+  view.scale = clamp(view.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 15, 1000);
+}, { passive: false });
+$('btnCenter').onclick = () => { view.cx = S.x; view.cy = S.y; };
+$('btnTrail').onclick = () => { S.trail = []; };
+
+/* ========================= main loop ========================= */
+let lastT = performance.now(), lastUI = 0, lastHist = 0, wasOver = false;
+function frame(ts) {
+  const dt = Math.min(0.05, Math.max(0, (ts - lastT) / 1000)); lastT = ts;
+  if (S.demo) simStep(dt);
+  goalCheck();
+  const t = ts / 1000;
+  if (t - lastHist > 1 / 30) {
+    hist.push({ t, r: S.roll * R2D, p: S.pitch * R2D }); lastHist = t;
+    while (hist.length && hist[0].t < t - CFG.historySec - 1) hist.shift();
+  }
+  const lp = S.trail[S.trail.length - 1];
+  if (!lp || Math.hypot(S.x - lp[0], S.y - lp[1]) > 0.01) { S.trail.push([S.x, S.y]); if (S.trail.length > 1500) S.trail.shift(); }
+  const over = Math.max(Math.abs(S.roll), Math.abs(S.pitch)) * R2D > CFG.tiltLimitDeg;
+  if (over && !wasOver) log('warn', `Tilt exceeds ${CFG.tiltLimitDeg}° limit`);
+  wasOver = over;
+  drawAtt(); drawGraph(); drawMap();
+  if (ts - lastUI > 66) { updateUI(); lastUI = ts; }
+  requestAnimationFrame(frame);
+}
+// Auto-connect to rosbridge on page load (retries every 2 s until it is up).
+//   ?ws=ws://<ip>:9090  -> other rosbridge URL     ?demo  -> start in demo mode instead
+{ const q = new URLSearchParams(location.search);
+  if (q.get('ws')) $('url').value = q.get('ws');
+  if (q.has('demo')) log('info', 'Ballbot Console started (demo mode)');
+  else { log('info', 'Ballbot Console started – connecting to ' + $('url').value); $('btnConn').onclick(); } }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
