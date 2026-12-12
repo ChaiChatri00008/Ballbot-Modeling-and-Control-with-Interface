@@ -50,13 +50,13 @@
   - [3.3 Physical Parameters (from CAD & URDF)](#33-physical-parameters-from-cad--urdf)
   - [3.4 Kinematics & Energy Formulation (Lagrangian)](#34-kinematics--energy-formulation-lagrangian)
     - [3.4.1 พิกัดทั่วไปและเงื่อนไขการกลิ้ง (Coordinates & Constraints)](#341-พิกัดทั่วไปและเงื่อนไขการกลิ้ง-coordinates--constraints)
-    - [3.4.2 สมการพลังงานในระนาบ $yz$ (Kinetic & Potential Energy)](#342-สมการพลังงานในระนาบ-yz-kinetic--potential-energy)
+    - [3.4.2 สมการพลังงานในระนาบ yz (Kinetic & Potential Energy)](#342-สมการพลังงานในระนาบ-yz-kinetic--potential-energy)
   - [3.5 Manipulator Equations (Nonlinear Dynamics)](#35-manipulator-equations-nonlinear-dynamics)
-    - [3.5.1 ระนาบ Pitch ($yz$) และ Roll ($xz$)](#351-ระนาบ-pitch-yz-และ-roll-xz)
-    - [3.5.2 ระนาบ Yaw ($xy$)](#352-ระนาบ-yaw-xy)
-  - [3.6 Linearization & State-Space Model ($\dot{\vec{x}} = A\vec{x} + Bu$)](#36-linearization--state-space-model-dotvecx--avecx--bu)
+    - [3.5.1 ระนาบ Pitch (yz) และ Roll (xz)](#351-ระนาบ-pitch-yz-และ-roll-xz)
+    - [3.5.2 ระนาบ Yaw (xy)](#352-ระนาบ-yaw-xy)
+  - [3.6 Linearization & State-Space Model (ẋ = Ax + Bu)](#36-linearization--state-space-model-dotvecx--avecx--bu)
     - [3.6.1 ขั้นตอนที่ 1: จัดรูปสมการหาความเร่ง (Isolate Accelerations)](#361-ขั้นตอนที่-1-จัดรูปสมการหาความเร่ง-isolate-accelerations)
-    - [3.6.2 ขั้นตอนที่ 2: สร้าง Nonlinear State-Space ($\dot{\vec{x}} = f(\vec{x}, u)$)](#362-ขั้นตอนที่-2-สร้าง-nonlinear-state-space-dotvecx--fvecx-u)
+    - [3.6.2 ขั้นตอนที่ 2: สร้าง Nonlinear State-Space](#362-ขั้นตอนที่-2-สร้าง-nonlinear-state-space)
     - [3.6.3 ขั้นตอนที่ 3: การประมาณค่าเชิงเส้นด้วย Jacobian รอบจุดสมดุล](#363-ขั้นตอนที่-3-การประมาณค่าเชิงเส้นด้วย-jacobian-รอบจุดสมดุล)
     - [3.6.4 ขั้นตอนที่ 4: เมทริกซ์ State-Space รูปสัญลักษณ์ (Symbolic Form)](#364-ขั้นตอนที่-4-เมทริกซ์-state-space-รูปสัญลักษณ์-symbolic-form)
     - [3.6.5 ขั้นตอนที่ 5: เมทริกซ์ State-Space เชิงตัวเลข (Numerical Matrices)](#365-ขั้นตอนที่-5-เมทริกซ์-state-space-เชิงตัวเลข-numerical-matrices)
@@ -840,7 +840,7 @@ ros2 run ballbot_control push_test.py --launch --fall-deg 60 --repeats 3 --out t
 ### แนวคิดการลดรูป (Planar Decoupling)
 แทนที่จะแก้สมการ 3 มิติเต็มรูปแบบซึ่งมีความซับซ้อนสูง เราใช้เทคนิค **แยกคิดเป็น 3 ระนาบ 2 มิติที่ตั้งฉากและเป็นอิสระต่อกัน** และยุบล้อทั้ง 3 ล้อเป็น **"ล้อขับเคลื่อนเสมือน (Virtual Wheel)"** 1 ล้อในแต่ละระนาบ:
 1. **ระนาบ $yz$ (Pitch Plane):** การเอียงก้ม-เงย ($\vartheta_x$) และการกลิ้งของลูกบอล ($\varphi_x$) ขับเคลื่อนด้วยแรงบิดเสมือน $T_x$
-2. **ระนาบ $xz$ (Roll Plane):** การเอียงซ้าย-ขวา ($\vartheta_y$) และการกลิ้งของลูกบอล ($\varphi_y$) ขับเคลื่อนด้วยแรงบิดเสมือน $T_y$ *(สมการเหมือนระนาบ $yz$ ทุกประการเพราะโครงสร้างสมมาตร)*
+2. **ระนาบ $`xz`$ (Roll Plane):** การเอียงซ้าย-ขวา ($`\vartheta_y`$) และการกลิ้งของลูกบอล ($`\varphi_y`$) ขับเคลื่อนด้วยแรงบิดเสมือน $`T_y`$ *(สมการเหมือนระนาบ $`yz`$ ทุกประการเพราะโครงสร้างสมมาตร)*
 3. **ระนาบ $xy$ (Yaw Plane):** การหมุนตัวหุ่นรอบแกนดิ่ง ($\vartheta_z$) ขับเคลื่อนด้วยแรงบิดเสมือน $T_z$
 
 <!-- 🖼️ พื้นที่ใส่รูปที่ 2 -->
@@ -888,7 +888,9 @@ ros2 run ballbot_control push_test.py --launch --fall-deg 60 --repeats 3 --out t
 | | $\tau_{\max}, \omega_{\max}$ | แรงบิดสูงสุด และความเร็วรอบสูงสุดของมอเตอร์ | `2.5`, `30.0` | $\text{N}\cdot\text{m}, \text{rad/s}$ |
 
 **ค่าคงที่ย่อสำหรับจัดรูปสมการ:**
-$$m_{tot} = m_K + m_A + m_{W,tot}, \qquad \gamma = m_A l + m_{W,tot} h_W$$
+```math
+m_{tot} = m_K + m_A + m_{W,tot}, \qquad \gamma = m_A l + m_{W,tot} h_W
+```
 
 ---
 
@@ -899,7 +901,7 @@ $$m_{tot} = m_K + m_A + m_{W,tot}, \qquad \gamma = m_A l + m_{W,tot} h_W$$
 > **รูปภาพที่ 3:** ภาพตัดขวาง 2D **XZ/YZ Plane** และ **XY Plane**
 
 ### 3.4.1 พิกัดทั่วไปและเงื่อนไขการกลิ้ง (Coordinates & Constraints)
-* **ระนาบ $yz$ (Pitch):** $\vec{q}_{yz} = \begin{bmatrix} \varphi_x & \vartheta_x \end{bmatrix}^T$ (ระนาบ $xz$ เปลี่ยน $x \to y$)
+* **ระนาบ $`yz`$ (Pitch):** $`\vec{q}_{yz} = \begin{bmatrix} \varphi_x & \vartheta_x \end{bmatrix}^T`$ (ระนาบ $`xz`$ เปลี่ยน $`x \to y`$)
 * **เงื่อนไขกลิ้งไม่ไถล (No-Slip):**
   * ระยะทางเคลื่อนที่ของลูกบอล: $y_K = r_K \varphi_x \implies v_K = r_K \dot{\varphi}_x$
   * ความเร็วเชิงมุมสัมพัทธ์ของล้อเสมือน: $\dot{\psi}_{rel} = \frac{r_K}{r_W}(\dot{\varphi}_x - \dot{\vartheta}_x)$
@@ -909,184 +911,190 @@ $$m_{tot} = m_K + m_A + m_{W,tot}, \qquad \gamma = m_A l + m_{W,tot} h_W$$
 
 1. **พลังงานจลน์ลูกบอล (**$T_{K,yz}$**):**
 
-   $$
-   T_{K,yz} = \frac{1}{2}\left(m_K r_K^2 + I_K\right)\dot{\varphi}_x^2
-   $$
+```math
+T_{K,yz} = \frac{1}{2}\left(m_K r_K^2 + I_K\right)\dot{\varphi}_x^2
+```
 
 2. **พลังงานจลน์ลำตัวรวมล้อทั้ง 3 แบบวัตถุเกร็ง (**$T_{up,yz}$**):**
    เกิดจากการรวมพลังงานจลน์ของ **ลำตัวหุ่นยนต์ (**$T_{A,yz}$**)** และ **ชุดล้อทั้ง 3 ที่เคลื่อนที่และเอียงไปพร้อมกับลำตัว (**$T_{W,rigid,yz}$**)** เข้าด้วยกัน:
 
    * **พลังงานจลน์ลำตัวหุ่นยนต์ (**$T_{A,yz}$**):**
-     
 
-     $$
-     T_{A,yz} = \frac{1}{2}m_A\left[(r_K\dot{\varphi}_x)^2 + 2 r_K l \cos(\vartheta_x)\dot{\varphi}_x\dot{\vartheta}_x + l^2\dot{\vartheta}_x^2\right] + \frac{1}{2}I_A\dot{\vartheta}_x^2
-     $$
+```math
+T_{A,yz} = \frac{1}{2}m_A\left[(r_K\dot{\varphi}_x)^2 + 2 r_K l \cos(\vartheta_x)\dot{\varphi}_x\dot{\vartheta}_x + l^2\dot{\vartheta}_x^2\right] + \frac{1}{2}I_A\dot{\vartheta}_x^2
+```
 
    * **พลังงานจลน์ชุดล้อทั้ง 3 (ส่วนที่ยึดติดและเอียงตามตัวหุ่น,** $T_{W,rigid,yz}$**):**
-     
 
-     $$
-     T_{W,rigid,yz} = \frac{1}{2}m_{W,tot}\left[(r_K\dot{\varphi}_x)^2 + 2 r_K h_W \cos(\vartheta_x)\dot{\varphi}_x\dot{\vartheta}_x\right] + \frac{1}{2}I_{\text{wheels},xx}\dot{\vartheta}_x^2
-     $$
+```math
+T_{W,rigid,yz} = \frac{1}{2}m_{W,tot}\left[(r_K\dot{\varphi}_x)^2 + 2 r_K h_W \cos(\vartheta_x)\dot{\varphi}_x\dot{\vartheta}_x\right] + \frac{1}{2}I_{\text{wheels},xx}\dot{\vartheta}_x^2
+```
 
-     
-     *(โดย* $I_{\text{wheels},xx}$ *คือโมเมนต์ความเฉื่อยรวมของล้อทั้ง 3 รอบจุดศูนย์กลางลูกบอลจาก Parallel Axis Theorem ซึ่งรวมพจน์* $m_{W,tot}h_W^2$ *ไว้แล้ว)*
+*(โดย* $I_{\text{wheels},xx}$ *คือโมเมนต์ความเฉื่อยรวมของล้อทั้ง 3 รอบจุดศูนย์กลางลูกบอลจาก Parallel Axis Theorem ซึ่งรวมพจน์* $m_{W,tot}h_W^2$ *ไว้แล้ว)*
 
    * **รวมเป็นพลังงานจลน์ส่วนบน (**$T_{up,yz} = T_{A,yz} + T_{W,rigid,yz}$**):**
      เมื่อยุบตัวแปร $\gamma = m_A l + m_{W,tot} h_W$ และ $I_{A,eff} = I_A + m_A l^2 + I_{\text{wheels},xx}$ จะได้:
-     
 
-     $$
-     T_{up,yz} = \frac{1}{2}(m_A + m_{W,tot})(r_K \dot{\varphi}_x)^2 + \gamma r_K \cos(\vartheta_x)\dot{\varphi}_x\dot{\vartheta}_x + \frac{1}{2}I_{A,eff}\dot{\vartheta}_x^2
-     $$
+```math
+T_{up,yz} = \frac{1}{2}(m_A + m_{W,tot})(r_K \dot{\varphi}_x)^2 + \gamma r_K \cos(\vartheta_x)\dot{\varphi}_x\dot{\vartheta}_x + \frac{1}{2}I_{A,eff}\dot{\vartheta}_x^2
+```
 
 3. **พลังงานจลน์การหมุนปั่นสัมพัทธ์รอบเพลาล้อ (**$T_{spin,yz}$**):**
 
-   $$
-   T_{spin,yz} = \frac{1}{2}I_{W,eff}\left[\left(\frac{r_K}{r_W}\right)^2(\dot{\varphi}_x - \dot{\vartheta}_x)^2 - 2\left(\frac{r_K}{r_W}\right)(\dot{\varphi}_x - \dot{\vartheta}_x)\dot{\vartheta}_x\right]
-   $$
+```math
+T_{spin,yz} = \frac{1}{2}I_{W,eff}\left[\left(\frac{r_K}{r_W}\right)^2(\dot{\varphi}_x - \dot{\vartheta}_x)^2 - 2\left(\frac{r_K}{r_W}\right)(\dot{\varphi}_x - \dot{\vartheta}_x)\dot{\vartheta}_x\right]
+```
 
 4. **พลังงานศักย์รวม (**$V_{yz}$**):**
 
-   $$
-   V_{yz} = \gamma g \cos(\vartheta_x)
-   $$
+```math
+V_{yz} = \gamma g \cos(\vartheta_x)
+```
 
 จากนั้นสร้างฟังก์ชัน **Lagrangian** $L_{yz} = (T_{K,yz} + T_{up,yz} + T_{spin,yz}) - V_{yz}$ และประยุกต์ใช้สมการ **Euler-Lagrange**:
 
-$$
+```math
 \frac{d}{dt}\left(\frac{\partial L_{yz}}{\partial \dot{q}_i}\right) - \frac{\partial L_{yz}}{\partial q_i} = f_{NP,i}
-$$
+```
 ---
 
 ## 3.5 Manipulator Equations (Nonlinear Dynamics)
 
 ### 3.5.1 ระนาบ Pitch ($yz$) และ Roll ($xz$)
 เมื่อจัดรูปสมการ Euler-Lagrange จะได้สมการมาตรฐานของหุ่นยนต์ (**Manipulator Equation**):
-$$M_{yz}(\vec{q})\ddot{\vec{q}} + C_{yz}(\vec{q}, \dot{\vec{q}}) + G_{yz}(\vec{q}) = \vec{f}_{NP,yz}$$
+```math
+M_{yz}(\vec{q})\ddot{\vec{q}} + C_{yz}(\vec{q}, \dot{\vec{q}}) + G_{yz}(\vec{q}) = \vec{f}_{NP,yz}
+```
 
 * **Mass / Inertia Matrix ($M_{yz}$):**
-  $$M_{yz}(\vartheta_x) = \begin{bmatrix} m_{11} & m_{12}(\vartheta_x) \\ m_{12}(\vartheta_x) & m_{22} \end{bmatrix}$$
+```math
+M_{yz}(\vartheta_x) = \begin{bmatrix} m_{11} & m_{12}(\vartheta_x) \\ m_{12}(\vartheta_x) & m_{22} \end{bmatrix}
+```
   โดยที่:
   * $m_{11} = I_K + m_{tot} r_K^2 + I_{W,eff}\frac{r_K^2}{r_W^2}$
   * $m_{12}(\vartheta_x) = \gamma r_K \cos\vartheta_x - I_{W,eff}\frac{r_K(r_K + r_W)}{r_W^2}$
   * $m_{22} = I_{A,eff} + I_{W,eff}\frac{r_K(r_K + 2r_W)}{r_W^2}$
 
 * **Coriolis & Gravity Vectors ($C_{yz}, G_{yz}$):**
-  $$C_{yz}(\vartheta_x, \dot{\vartheta}_x) = \begin{bmatrix} -\gamma r_K \sin(\vartheta_x)\dot{\vartheta}_x^2 \\ 0 \end{bmatrix}, \qquad G_{yz}(\vartheta_x) = \begin{bmatrix} 0 \\ -\gamma g \sin(\vartheta_x) \end{bmatrix}$$
+```math
+C_{yz}(\vartheta_x, \dot{\vartheta}_x) = \begin{bmatrix} -\gamma r_K \sin(\vartheta_x)\dot{\vartheta}_x^2 \\ 0 \end{bmatrix}, \qquad G_{yz}(\vartheta_x) = \begin{bmatrix} 0 \\ -\gamma g \sin(\vartheta_x) \end{bmatrix}
+```
 
 * **Non-Potential Forces ($\vec{f}_{NP,yz}$):** รวมแรงบิดมอเตอร์และแรงหน่วงข้อต่อล้อผ่านหลักการงานเสมือน (Virtual Work):
-  $$\vec{f}_{NP,yz} = \begin{bmatrix} \frac{r_K}{r_W}T_x - b_{eff}(\dot{\varphi}_x - \dot{\vartheta}_x) \\ -\frac{r_K}{r_W}T_x + b_{eff}(\dot{\varphi}_x - \dot{\vartheta}_x) \end{bmatrix}$$
+```math
+\vec{f}_{NP,yz} = \begin{bmatrix} \frac{r_K}{r_W}T_x - b_{eff}(\dot{\varphi}_x - \dot{\vartheta}_x) \\ -\frac{r_K}{r_W}T_x + b_{eff}(\dot{\varphi}_x - \dot{\vartheta}_x) \end{bmatrix}
+```
 
 ### 3.5.2 ระนาบ Yaw ($xy$)
-ภายใต้เงื่อนไขลูกบอลไม่หมุนปั่นกับพื้น ($\dot{\varphi}_z = 0$) และไม่มีผลของแรงโน้มถ่วง สมการจะลดรูปเป็นระบบเชิงเส้น:
-$$I_{z,eff}\ddot{\vartheta}_z + b_{z,eff}\dot{\vartheta}_z = -\frac{r_K}{r_W}T_z$$
+ภายใต้เงื่อนไขลูกบอลไม่หมุนปั่นกับพื้น ($`\dot{\varphi}_z = 0`$) และไม่มีผลของแรงโน้มถ่วง สมการจะลดรูปเป็นระบบเชิงเส้น:
+```math
+I_{z,eff}\ddot{\vartheta}_z + b_{z,eff}\dot{\vartheta}_z = -\frac{r_K}{r_W}T_z
+```
 
 ---
 
 ## 3.6 Linearization & State-Space Model ($\dot{\vec{x}} = A\vec{x} + Bu$)
 
-เนื่องจากสมการ Manipulator Equation ในหัวข้อ 3.5 เป็น **ระบบไม่เชิงเส้น (Nonlinear System)** (มีพจน์ $\sin\vartheta, \cos\vartheta, \dot{\vartheta}^2$) แต่ตัวควบคุม LQR ต้องการแบบจำลองเชิงเส้น ($\dot{\vec{x}} = A\vec{x} + Bu$) จึงต้องแปลงสมการตามขั้นตอนต่อไปนี้ (คำนวณด้วย `SymPy` ใน `Manipulator_with_StateSpace.py`):
+เนื่องจากสมการ Manipulator Equation ในหัวข้อ 3.5 เป็น **ระบบไม่เชิงเส้น (Nonlinear System)** (มีพจน์ $`\sin\vartheta, \cos\vartheta, \dot{\vartheta}^2`$) แต่ตัวควบคุม LQR ต้องการแบบจำลองเชิงเส้น ($`\dot{\vec{x}} = A\vec{x} + Bu`$) จึงต้องแปลงสมการตามขั้นตอนต่อไปนี้ (คำนวณด้วย `SymPy` ใน `Manipulator_with_StateSpace.py`):
 
 ### 3.6.1 ขั้นตอนที่ 1: จัดรูปสมการหาความเร่ง (Isolate Accelerations)
 
-ย้ายข้างสมการ Manipulator Equation โดยคูณอินเวอร์สของเมทริกซ์มวล $M_{yz}(\vec{q})^{-1}$ เพื่อแยกพจน์ความเร่ง $\ddot{\vec{q}}_{yz} = \begin{bmatrix} \ddot{\varphi}_x & \ddot{\vartheta}_x \end{bmatrix}^T$:
+ย้ายข้างสมการ Manipulator Equation โดยคูณอินเวอร์สของเมทริกซ์มวล $`M_{yz}(\vec{q})^{-1}`$ เพื่อแยกพจน์ความเร่ง $`\ddot{\vec{q}}_{yz} = \begin{bmatrix} \ddot{\varphi}_x & \ddot{\vartheta}_x \end{bmatrix}^T`$:
 
-$$
+```math
 \ddot{\vec{q}}_{yz} = M_{yz}(\vec{q})^{-1}\Big(\vec{f}_{NP,yz} - C_{yz}(\vec{q}, \dot{\vec{q}}) - G_{yz}(\vec{q})\Big)
-$$
+```
 
 และสำหรับระนาบ Yaw ($xy$) ย้ายข้างหาความเร่งเชิงมุม $\ddot{\vartheta}_z$:
 
-$$
+```math
 \ddot{\vartheta}_z = \frac{-\frac{r_K}{r_W}T_z - b_{z,eff}\dot{\vartheta}_z}{I_{z,eff}}
-$$
+```
 
-### 3.6.2 ขั้นตอนที่ 2: สร้าง Nonlinear State-Space ($\dot{\vec{x}} = f(\vec{x}, u)$)
+### 3.6.2 ขั้นตอนที่ 2: สร้าง Nonlinear State-Space
 
 กำหนด **State Vector** ให้เรียงลำดับตรงกับ Topic `/ballbot/state` ใน ROS 2 (รวม 10 States แยกเป็น 4 + 4 + 2):
 
-* **ระนาบ Pitch ($yz$) — 4 States:** $\vec{x}_{yz} = \begin{bmatrix} \vartheta_x & \dot{\vartheta}_x & \varphi_x & \dot{\varphi}_x \end{bmatrix}^T$, Input $u_{yz} = T_x$
+* **ระนาบ Pitch ($`yz`$) — 4 States:** $`\vec{x}_{yz} = \begin{bmatrix} \vartheta_x & \dot{\vartheta}_x & \varphi_x & \dot{\varphi}_x \end{bmatrix}^T`$, Input $`u_{yz} = T_x`$
 
-  $$
-  \dot{\vec{x}}_{yz} = f_{yz}(\vec{x}_{yz}, T_x) = \begin{bmatrix} \dot{\vartheta}_x \\ \ddot{\vartheta}_x(\vec{x}_{yz}, T_x) \\ \dot{\varphi}_x \\ \ddot{\varphi}_x(\vec{x}_{yz}, T_x) \end{bmatrix}
-  $$
+```math
+\dot{\vec{x}}_{yz} = f_{yz}(\vec{x}_{yz}, T_x) = \begin{bmatrix} \dot{\vartheta}_x \\ \ddot{\vartheta}_x(\vec{x}_{yz}, T_x) \\ \dot{\varphi}_x \\ \ddot{\varphi}_x(\vec{x}_{yz}, T_x) \end{bmatrix}
+```
 
-  *(ระนาบ Roll ($xz$) ใช้โครงสร้างเดียวกันโดยเปลี่ยนตัวห้อย $x \to y$)*
+  *(ระนาบ Roll ($`xz`$) ใช้โครงสร้างเดียวกันโดยเปลี่ยนตัวห้อย $`x \to y`$)*
 
-* **ระนาบ Yaw ($xy$) — 2 States:** $\vec{x}_{xy} = \begin{bmatrix} \vartheta_z & \dot{\vartheta}_z \end{bmatrix}^T$, Input $u_{xy} = T_z$
+* **ระนาบ Yaw ($`xy`$) — 2 States:** $`\vec{x}_{xy} = \begin{bmatrix} \vartheta_z & \dot{\vartheta}_z \end{bmatrix}^T`$, Input $`u_{xy} = T_z`$
 
-  $$
-  \dot{\vec{x}}_{xy} = f_{xy}(\vec{x}_{xy}, T_z) = \begin{bmatrix} \dot{\vartheta}_z \\ \ddot{\vartheta}_z(\vec{x}_{xy}, T_z) \end{bmatrix}
-  $$
+```math
+\dot{\vec{x}}_{xy} = f_{xy}(\vec{x}_{xy}, T_z) = \begin{bmatrix} \dot{\vartheta}_z \\ \ddot{\vartheta}_z(\vec{x}_{xy}, T_z) \end{bmatrix}
+```
 
 ### 3.6.3 ขั้นตอนที่ 3: การประมาณค่าเชิงเส้นด้วย Jacobian รอบจุดสมดุล
 
 1. **กำหนดจุดสมดุล (Equilibrium Point):** สภาวะที่ตัวหุ่นตั้งตรงในแนวดิ่งและหยุดนิ่ง:
 
-   $$
-   \vec{x}_{eq} = \mathbf{0}, \qquad u_{eq} = 0
-   $$
+```math
+\vec{x}_{eq} = \mathbf{0}, \qquad u_{eq} = 0
+```
 
-2. **การประมาณค่ามุมเล็ก (Small-Angle Approximation):** รอบจุดสมดุล $\vartheta_x \approx 0, \dot{\vartheta}_x \approx 0$ จะได้ว่า $\sin\vartheta_x \approx \vartheta_x$, $\cos\vartheta_x \approx 1$, และ $\dot{\vartheta}_x^2 \approx 0$ ทำให้พจน์ Coriolis หายไป ($C_{yz} \approx \mathbf{0}$) และเมทริกซ์มวลกลายเป็นค่าคงที่ $M_{0,yz} = M_{yz}(0)$
+2. **การประมาณค่ามุมเล็ก (Small-Angle Approximation):** รอบจุดสมดุล $`\vartheta_x \approx 0, \dot{\vartheta}_x \approx 0`$ จะได้ว่า $`\sin\vartheta_x \approx \vartheta_x`$, $`\cos\vartheta_x \approx 1`$, และ $`\dot{\vartheta}_x^2 \approx 0`$ ทำให้พจน์ Coriolis หายไป ($`C_{yz} \approx \mathbf{0}`$) และเมทริกซ์มวลกลายเป็นค่าคงที่ $`M_{0,yz} = M_{yz}(0)`$
 3. **คำนวณ Jacobian Matrix:** หาอนุพันธ์ย่อยของฟังก์ชัน $f(\vec{x}, u)$ เทียบกับ State $\vec{x}$ และ Input $u$ แล้วแทนค่าที่จุดสมดุล:
 
-   $$
-   A = \left.\frac{\partial f(\vec{x}, u)}{\partial \vec{x}}\right|_{\vec{x}=\mathbf{0},\; u=0}, \qquad B = \left.\frac{\partial f(\vec{x}, u)}{\partial u}\right|_{\vec{x}=\mathbf{0},\; u=0}
-   $$
+```math
+A = \left.\frac{\partial f(\vec{x}, u)}{\partial \vec{x}}\right|_{\vec{x}=\mathbf{0},\; u=0}, \qquad B = \left.\frac{\partial f(\vec{x}, u)}{\partial u}\right|_{\vec{x}=\mathbf{0},\; u=0}
+```
 
 ### 3.6.4 ขั้นตอนที่ 4: เมทริกซ์ State-Space รูปสัญลักษณ์ (Symbolic Form)
 
 เมื่อหา Jacobian เรียบร้อยแล้ว โดยกำหนดให้ $\Delta = \det(M_{0,yz}) = m_{11}m_{22} - m_{12}^2$ (เมื่อ $m_{12} = m_{12}(0) = \gamma r_K - I_{W,eff}\frac{r_K(r_K + r_W)}{r_W^2}$) จะได้รูปสมการเชิงเส้นดังนี้:
 
-* **ระนาบ Pitch ($yz$) และ Roll ($xz$):**
+* **ระนาบ Pitch ($`yz`$) และ Roll ($`xz`$):**
 
-  $$
-  A_{yz} = \begin{bmatrix}
-  0 & 1 & 0 & 0 \\
-  \dfrac{m_{11} g \gamma}{\Delta} & -\dfrac{(m_{11} + m_{12}) b_{eff}}{\Delta} & 0 & \dfrac{(m_{11} + m_{12}) b_{eff}}{\Delta} \\
-  0 & 0 & 0 & 1 \\
-  -\dfrac{m_{12} g \gamma}{\Delta} & \dfrac{(m_{22} + m_{12}) b_{eff}}{\Delta} & 0 & -\dfrac{(m_{22} + m_{12}) b_{eff}}{\Delta}
-  \end{bmatrix}, \qquad
-  B_{yz} = \begin{bmatrix}
-  0 \\
-  -\dfrac{(m_{11} + m_{12}) r_K}{\Delta r_W} \\
-  0 \\
-  \dfrac{(m_{22} + m_{12}) r_K}{\Delta r_W}
-  \end{bmatrix}
-  $$
+```math
+A_{yz} = \begin{bmatrix}
+0 & 1 & 0 & 0 \\
+\dfrac{m_{11} g \gamma}{\Delta} & -\dfrac{(m_{11} + m_{12}) b_{eff}}{\Delta} & 0 & \dfrac{(m_{11} + m_{12}) b_{eff}}{\Delta} \\
+0 & 0 & 0 & 1 \\
+-\dfrac{m_{12} g \gamma}{\Delta} & \dfrac{(m_{22} + m_{12}) b_{eff}}{\Delta} & 0 & -\dfrac{(m_{22} + m_{12}) b_{eff}}{\Delta}
+\end{bmatrix}, \qquad
+B_{yz} = \begin{bmatrix}
+0 \\
+-\dfrac{(m_{11} + m_{12}) r_K}{\Delta r_W} \\
+0 \\
+\dfrac{(m_{22} + m_{12}) r_K}{\Delta r_W}
+\end{bmatrix}
+```
 
 * **ระนาบ Yaw ($xy$):**
 
-  $$
-  A_{xy} = \begin{bmatrix} 0 & 1 \\ 0 & -\dfrac{b_{z,eff}}{I_{z,eff}} \end{bmatrix}, \qquad B_{xy} = \begin{bmatrix} 0 \\ -\dfrac{r_K}{I_{z,eff} r_W} \end{bmatrix}
-  $$
+```math
+A_{xy} = \begin{bmatrix} 0 & 1 \\ 0 & -\dfrac{b_{z,eff}}{I_{z,eff}} \end{bmatrix}, \qquad B_{xy} = \begin{bmatrix} 0 \\ -\dfrac{r_K}{I_{z,eff} r_W} \end{bmatrix}
+```
 
 ### 3.6.5 ขั้นตอนที่ 5: เมทริกซ์ State-Space เชิงตัวเลข (Numerical Matrices)
 
 เมื่อแทนค่าพารามิเตอร์จาก `ballbot_params.yaml` ลงในสมการสัญลักษณ์ จะได้เมทริกซ์ที่ใช้จริงใน ROS 2 ดังนี้:
 
-#### 1) ระนาบ Pitch ($yz$) และ Roll ($xz$)
+#### 1) ระนาบ Pitch ($`yz`$) และ Roll ($`xz`$)
 
-$$
+```math
 A_{yz} = A_{xz} = \begin{bmatrix} 0.0000 & 1.0000 & 0.0000 & 0.0000 \\ 187.5808 & -2.6538 & 0.0000 & 2.6538 \\ 0.0000 & 0.0000 & 0.0000 & 1.0000 \\ -251.2487 & 4.4469 & 0.0000 & -4.4469 \end{bmatrix}, \qquad B_{yz} = B_{xz} = \begin{bmatrix} 0.0000 \\ -276.0369 \\ 0.0000 \\ 462.5553 \end{bmatrix}
-$$
+```
 
 #### 2) ระนาบ Yaw ($xy$)
 
-$$
+```math
 A_{xy} = \begin{bmatrix} 0.0000 & 1.0000 \\ 0.0000 & -3.6465 \end{bmatrix}, \qquad B_{xy} = \begin{bmatrix} 0.0000 \\ -188.5920 \end{bmatrix}
-$$
+```
 
-*(สำหรับสมการเอาต์พุต $\vec{y} = C\vec{x} + Du$ เนื่องจากเราวัดได้ครบทุกสถานะจาก IMU และ Wheel Encoders จึงได้ $C = \mathbf{I}$ และ $D = \mathbf{0}$)*
+*(สำหรับสมการเอาต์พุต $`\vec{y} = C\vec{x} + Du`$ เนื่องจากเราวัดได้ครบทุกสถานะจาก IMU และ Wheel Encoders จึงได้ $`C = \mathbf{I}`$ และ $`D = \mathbf{0}`$)*
 
 ### 3.6.6 ผลการตรวจสอบ Controllability & Observability
 | ระนาบ (Plane) | จำนวน States ($n$) | Rank of Controllability ($\mathcal{C}$) | Rank of Observability ($\mathcal{O}$) | สถานะ |
 | :--- | :---: | :---: | :---: | :---: |
-| **$yz$-Plane (Pitch)** | 4 | **4 / 4** | **4 / 4** | ✅ Full Rank |
-| **$xz$-Plane (Roll)** | 4 | **4 / 4** | **4 / 4** | ✅ Full Rank |
-| **$xy$-Plane (Yaw)** | 2 | **2 / 2** | **2 / 2** | ✅ Full Rank |
+| **$`yz`$-Plane (Pitch)** | 4 | **4 / 4** | **4 / 4** | ✅ Full Rank |
+| **$`xz`$-Plane (Roll)** | 4 | **4 / 4** | **4 / 4** | ✅ Full Rank |
+| **$`xy`$-Plane (Yaw)** | 2 | **2 / 2** | **2 / 2** | ✅ Full Rank |
 
 > **สรุป:** ระบบสามารถควบคุมได้สมบูรณ์ (Completely Controllable) และสังเกตได้สมบูรณ์ (Completely Observable) ทุกแกน
 
@@ -1203,7 +1211,7 @@ J = \sum_{k=0}^{\infty}\left(\vec e[k]^T Q\,\vec e[k] + u[k]^T R\,u[k]\right)
 P = A_d^T P A_d - A_d^T P B_d\left(R + B_d^T P B_d\right)^{-1} B_d^T P A_d + Q
 ```
 
-P บอกต้นทุนต่ำสุดเมื่อเริ่มจาก error e₀: $J_{\min} = \vec e_0^{\,T} P\,\vec e_0$ แล้วได้ gain ที่ดีที่สุดและ control law:
+P บอกต้นทุนต่ำสุดเมื่อเริ่มจาก error e₀: $`J_{\min} = \vec e_0^{\,T} P\,\vec e_0`$ แล้วได้ gain ที่ดีที่สุดและ control law:
 
 ```math
 K = \left(R + B_d^T P B_d\right)^{-1} B_d^T P A_d, \qquad u[k] = -K\,\vec e[k]
