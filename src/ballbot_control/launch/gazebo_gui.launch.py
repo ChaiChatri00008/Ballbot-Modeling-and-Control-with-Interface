@@ -17,6 +17,7 @@ from launch.launch_description_sources import (
     AnyLaunchDescriptionSource, PythonLaunchDescriptionSource)
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -35,11 +36,14 @@ def generate_launch_description():
     )
     gui_bridge = Node(
         package='ballbot_control', executable='gui_bridge.py', name='gui_bridge', output='screen',
-        parameters=[params, {'use_sim_time': True}],
+        parameters=[params, {'use_sim_time': True,
+                             'tilt_limit_deg': ParameterValue(LaunchConfiguration('tilt_limit_deg'), value_type=float)}],
     )
 
     return LaunchDescription([
         DeclareLaunchArgument('port', default_value='9090', description='rosbridge websocket port'),
+        DeclareLaunchArgument('tilt_limit_deg', default_value='20.0',
+                              description='gui_bridge auto E-stop tilt [deg] (overrides gui_bridge.yaml)'),
         SetEnvironmentVariable(name='ROS_AUTOMATIC_DISCOVERY_RANGE', value='LOCALHOST'),
         sim,
         rosbridge,

@@ -5,6 +5,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
     SetEnvironmentVariable,
+    AppendEnvironmentVariable,
     UnsetEnvironmentVariable,
     ExecuteProcess,
     RegisterEventHandler,
@@ -26,6 +27,10 @@ def generate_launch_description():
     set_gz_resource = SetEnvironmentVariable(name="GZ_SIM_RESOURCE_PATH", value=ws_share_dir)
     # Isolate DDS to localhost so other machines on the LAN cannot hijack /robot_description or /cmd_vel
     set_ros_local = SetEnvironmentVariable(name="ROS_AUTOMATIC_DISCOVERY_RANGE", value="LOCALHOST")
+    # Python Gazebo systems of this package (ballbot_sim_reset: gui_bridge's "Release E-stop")
+    set_gz_systems = AppendEnvironmentVariable(
+        name="GZ_SIM_SYSTEM_PLUGIN_PATH",
+        value=os.path.join(get_package_share_directory("ballbot_control"), "gz_systems"))
 
     # Terminals started from the VS Code snap inherit GTK/GIO paths into /snap/...; with them gz sim gui
     # crashes (libpthread symbol lookup error) and ros2_control never comes up -> wheels get no torque.
@@ -46,7 +51,8 @@ def generate_launch_description():
         PythonLaunchDescriptionSource([
             os.path.join(get_package_share_directory("ros_gz_sim"), "launch", "gz_sim.launch.py")
         ]),
-        launch_arguments={"gz_args": "-r empty.sdf"}.items(),
+        # --gui-config: window layout and starting camera view (<camera_pose> in config/gz_gui.config)
+        launch_arguments={"gz_args": ["-r empty.sdf --gui-config '", LaunchConfiguration("gui_config"), "'"]}.items(),
     )
 
     rsp_ballbot = Node(
@@ -128,11 +134,16 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            "gui_config",
+            default_value=os.path.join(get_package_share_directory("ballbot_control"), "config", "gz_gui.config"),
+            description="Gazebo GUI config file (sets the starting camera view)"),
         DeclareLaunchArgument("safety_supervisor", default_value="true",
                               description="run safety_supervisor (set false when gui_bridge is used)"),
         *snap_env_fix,
         set_gz_resource,
         set_ros_local,
+        set_gz_systems,
         gazebo,
         rsp_ballbot,
         rsp_ball,

@@ -1,0 +1,111 @@
+{
+  "args": {
+    "n": 8,
+    "radius": 1.0,
+    "min_step": 0.3,
+    "max_step": 1.5,
+    "seed": 42,
+    "timeout": 30.0,
+    "settle": 3.0,
+    "tol": 0.05,
+    "out": "/home/pakin/Ballbot-Modeling-and-Control-with-Interface/goal_test_results/seed42",
+    "ground_truth": true,
+    "gz_world": "empty",
+    "ball_name": "ball",
+    "r_K": 0.08998,
+    "x_sign": 1.0,
+    "y_sign": -1.0,
+    "plot": null,
+    "show": false
+  },
+  "goals": [
+    {
+      "goal": 1,
+      "gx": -0.79,
+      "gy": -0.125,
+      "start_x": 0.6590007681644214,
+      "start_y": -0.20310041806137358,
+      "path_len": 1.4511040284702006,
+      "reached": true,
+      "estop": false,
+      "t_reach": 7.314000000000007
+    },
+    {
+      "goal": 2,
+      "gx": -0.088,
+      "gy": -0.517,
+      "start_x": -0.7861527833118177,
+      "start_y": -0.12560467519093801,
+      "path_len": 0.8003796656140316,
+      "reached": true,
+      "estop": false,
+      "t_reach": 3.9509999999999934
+    },
+    {
+      "goal": 3,
+      "gx": 0.381,
+      "gy": 0.769,
+      "start_x": -0.0819654368530139,
+      "start_y": -0.5033367829148491,
+      "path_len": 1.3539489964096172,
+      "reached": true,
+      "estop": false,
+      "t_reach": 6.902000000000001
+    },
+    {
+      "goal": 4,
+      "gx": -0.638,
+      "gy": -0.121,
+      "start_x": 0.37993847285367155,
+      "start_y": 0.7657987079482376,
+      "path_len": 1.3500409930569992,
+      "reached": true,
+      "estop": false,
+      "t_reach": 6.498000000000019
+    },
+    {
+      "goal": 5,
+      "gx": 0.467,
+      "gy": 0.016,
+      "start_x": -0.6360179578530656,
+      "start_y": -0.11412699765570883,
+      "path_len": 1.1106672097731327,
+      "reached": true,
+      "estop": false,
+      "t_reach": 5.447000000000003
+    },
+    {
+      "goal": 6,
+      "gx": -0.051,
+      "gy": -0.155,
+      "start_x": 0.46262832398016906,
+      "start_y": 0.01566971708106113,
+      "path_len": 0.5412413579201122,
+      "reached": true,
+      "estop": false,
+      "t_reach": 2.8489999999999895
+    },
+    {
+      "goal": 7,
+      "gx": 0.774,
+      "gy": 0.225,
+      "start_x": -0.05004190627865188,
+      "start_y": -0.1503136677692676,
+      "path_len": 0.9054862851074966,
+      "reached": true,
+      "estop": false,
+      "t_reach": 4.501000000000005
+    },
+    {
+      "goal": 8,
+      "gx": 0.398,
+      "gy": 0.25,
+      "start_x": 0.7713163127851023,
+      "start_y": 0.21967575747355703,
+      "path_len": 0.37454589715583164,
+      "reached": true,
+      "estop": false,
+      "t_reach": 2.25
+    }
+  ]
+}
