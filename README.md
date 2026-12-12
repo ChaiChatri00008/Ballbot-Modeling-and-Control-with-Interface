@@ -12,7 +12,6 @@
 ## สารบัญ
 
 - [ส่วนที่ 1 — คู่มือใช้งาน](#ส่วนที่-1--คู่มือใช้งาน)
-  - [เริ่มเร็ว](#เริ่มเร็ว)
   - [1.1 ติดตั้งและ build](#11-ติดตั้งและ-build)
     - [Dependency (ROS 2 Jazzy)](#dependency-ros-2-jazzy)
     - [Build](#build)
@@ -96,24 +95,6 @@
 
 - **`ballbot_description`**: URDF, mesh, พารามิเตอร์ (`config/ballbot_params.yaml`), RViz
 - **`ballbot_control`**: state estimator, LQR, wheel allocation, safety, Web GUI, launch ของ Gazebo
-
----
-
-## เริ่มเร็ว
-
-```bash
-source /opt/ros/jazzy/setup.bash
-cd /home/pakin/Ballbot-Modeling-and-Control-with-Interface
-colcon build --packages-select ballbot_description ballbot_control
-source install/setup.bash
-
-ros2 launch ballbot_control gazebo_gui.launch.py
-xdg-open install/ballbot_control/share/ballbot_control/web/ballbot_console.html
-```
-
-เปิดหน้าเว็บแล้ว แถบบนต้องขึ้น 🟢 **Link OK** และ 🟢 **Balancing** จากนั้น **คลิกบนแผนที่** หุ่นจะวิ่งไปจุดนั้น
-
-> ก่อน launch ใหม่ทุกครั้ง ให้ปิด Gazebo ตัวเก่าก่อน: `pkill -9 -f "gz sim"`
 
 ---
 
