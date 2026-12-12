@@ -58,6 +58,7 @@ class GuiBridge(Node):
         self.last_enable_pub = 0.0
         self.release_check = None  # deadline for the robot to be upright after a sim release
         self.last_t = None         # detects sim time jumping backwards (Gazebo world reset)
+        self.gz = None             # gz-transport handles for the sim reset (created on first release)
 
         self.pub_mode = self.create_publisher(String, '/ballbot/mode', 10)
         self.pub_pose = self.create_publisher(Pose, '/ballbot/pose', 10)
@@ -203,22 +204,98 @@ class GuiBridge(Node):
             self.set_mode('IDLE', 'E-stop released')
 
     def sim_teleport(self):
-        # WorldControl reset {model_only} does not move models spawned at runtime -> use set_pose
-        ok = True
-        for name, z in (('ball', self.ball_spawn_z), ('ballbot', self.robot_spawn_z)):
-            cmd = ['gz', 'service', '-s', f'/world/{self.gz_world}/set_pose',
-                   '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean', '--timeout', '3000',
-                   '--req', f"name: '{name}', position: {{x: 0, y: 0, z: {z}}}, orientation: {{w: 1}}"]
-            try:
-                r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
-                ok = ok and 'data: true' in r.stdout
-            except (OSError, subprocess.TimeoutExpired) as e:
-                self.get_logger().error(f'gz set_pose {name} failed: {e}')
-                ok = False
+        """Put ball + robot upright at (0, 0) at rest. Runs in a thread (gz calls block)."""
+        targets = (('ball', self.ball_spawn_z), ('ballbot', self.robot_spawn_z))
+        ok = self.gz_reset_at_rest(targets)
         if not ok:
-            self.get_logger().error('gz set_pose failed (is Gazebo running? world name = gz_world)')
+            # fallback: set_pose only moves the models, velocities survive (a rolling ball runs away)
+            self.get_logger().warn('ballbot_sim_reset system not available: using gz set_pose (keeps velocities)')
+            ok = True
+            for name, z in targets:
+                cmd = ['gz', 'service', '-s', f'/world/{self.gz_world}/set_pose',
+                       '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean', '--timeout', '3000',
+                       '--req', f"name: '{name}', position: {{x: 0, y: 0, z: {z}}}, orientation: {{w: 1}}"]
+                try:
+                    r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+                    ok = ok and 'data: true' in r.stdout
+                except (OSError, subprocess.TimeoutExpired) as e:
+                    self.get_logger().error(f'gz set_pose {name} failed: {e}')
+                    ok = False
+            if not ok:
+                self.get_logger().error('gz set_pose failed (is Gazebo running? world name = gz_world)')
         if self.release_at == float('inf'):   # not cancelled by a new E-stop meanwhile
             self.release_at = self.now()      # step() switches to BALANCING
+
+    def gz_reset_at_rest(self, targets):
+        """Move the models with the ballbot_sim_reset Gazebo system (gz_systems/), which also brings every
+        link and joint to rest. Loads the system into the world on first use. False if unavailable."""
+        try:
+            from gz.transport13 import Node as GzNode
+            from gz.msgs10.boolean_pb2 import Boolean
+            from gz.msgs10.entity_pb2 import Entity
+            from gz.msgs10.entity_plugin_v_pb2 import EntityPlugin_V
+            from gz.msgs10.pose_v_pb2 import Pose_V
+        except ImportError:
+            return False
+        sleep = threading.Event().wait
+        base = f'/world/{self.gz_world}/ballbot'
+        if self.gz is None:
+            g = {'node': GzNode(), 'done': threading.Event(), 'result': False, 'loaded': False}
+
+            def on_done(msg):
+                g['result'] = msg.data
+                g['done'].set()
+            g['node'].subscribe(Boolean, f'{base}/reset_done', on_done)
+            g['pub'] = g['node'].advertise(f'{base}/reset', Pose_V)
+            self.gz = g
+            sleep(1.0)            # a fresh gz node needs a moment of discovery
+        g = self.gz
+
+        # topic_list() also lists our own subscription: the system is up if someone publishes reset_done
+        def system_up():
+            return len(g['node'].topic_info(f'{base}/reset_done')[0]) > 0
+        if not g['loaded'] and not system_up():
+            req = EntityPlugin_V()
+            req.entity.name = self.gz_world
+            req.entity.type = Entity.WORLD
+            pl = req.plugins.add()
+            pl.name = 'gz::sim::systems::PythonSystemLoader'
+            pl.filename = 'gz-sim-python-system-loader-system'
+            pl.innerxml = '<module_name>ballbot_sim_reset</module_name>'
+            for _ in range(5):    # the service may not be discovered yet on the first tries
+                ok, r = g['node'].request(f'/world/{self.gz_world}/entity/system/add', req, EntityPlugin_V,
+                                          Boolean, 2000)
+                if ok and r.data:
+                    break
+                sleep(0.5)
+            else:
+                return False
+            for _ in range(50):   # wait until the system is up and discovery has seen it
+                if system_up():
+                    break
+                sleep(0.1)
+            else:
+                return False
+            sleep(0.5)            # let the system's subscriber connect to our publisher
+            self.get_logger().info('loaded ballbot_sim_reset system into Gazebo')
+        g['loaded'] = True
+
+        msg = Pose_V()
+        for name, z in targets:
+            p = msg.pose.add()
+            p.name = name
+            p.position.z = z
+            p.orientation.w = 1.0
+        g['done'].clear()
+        for _ in range(3):        # resend if the first message was lost (new pub/sub connection)
+            g['pub'].publish(msg)
+            if g['done'].wait(1.5):
+                break
+        else:
+            return False
+        if not g['result']:
+            self.get_logger().error('ballbot_sim_reset: model not found in Gazebo')
+        return g['result']
 
     def send_velocity(self, ex, ey):
         vx, vy = self.kp * ex, self.kp * ey

@@ -17,7 +17,6 @@ endif()
 
 ################ FIND DEPENDENCIES  #################
 find_package(ament_cmake REQUIRED)		# cpp (optional)
-find_package(rclcpp REQUIRED)			# cpp (optional)
 find_package(ament_cmake_python REQUIRED)   	# python (optional)
 find_package(rclpy REQUIRED)                	# python (optional)
 ######################################################
@@ -27,7 +26,6 @@ ament_python_install_package(${PROJECT_NAME})
 
 # Install Python executables
 install(PROGRAMS
-  scripts/dummy_script.py
   scripts/state_estimator.py
   scripts/lqr_controller.py
   scripts/wheel_allocation.py
@@ -35,22 +33,11 @@ install(PROGRAMS
   scripts/cmd_vel_mux.py
   scripts/command_interface.py
   scripts/gui_bridge.py
+  scripts/goal_test.py
+  scripts/push_test.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
-
-# Include Cpp "include" directory
-include_directories(include)
-
-# Create Cpp executable
-add_executable(cpp_node_test src/cpp_node.cpp)
-ament_target_dependencies(cpp_node_test rclcpp)
-
-# Install Cpp executables
-install(TARGETS
-  cpp_node_test
-  DESTINATION lib/${PROJECT_NAME}
-)
 
 ################ INSTALL LAUNCH, ETC #################
 install(DIRECTORY
@@ -58,6 +45,7 @@ install(DIRECTORY
   launch
   config
   web
+  gz_systems
   DESTINATION share/${PROJECT_NAME})
 
 ament_package()

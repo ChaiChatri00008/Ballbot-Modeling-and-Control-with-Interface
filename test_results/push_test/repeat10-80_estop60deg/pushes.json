@@ -1,0 +1,246 @@
+{
+  "args": {
+    "fmin": 10.0,
+    "fmax": 80.0,
+    "levels": 8,
+    "duration": 0.01,
+    "dir": 0.0,
+    "repeats": 3,
+    "window": 12.0,
+    "pre": 0.5,
+    "tilt_ss": 0.5,
+    "tilt_rec": 1.0,
+    "speed_ss": 0.01,
+    "pos_tol": 0.02,
+    "hold": 3.0,
+    "fall_deg": 60.0,
+    "out": "push_test_results/repeat10-80_estop60deg",
+    "gz_world": "empty",
+    "model": "ballbot",
+    "link": "base_link",
+    "ball_name": "ball",
+    "r_K": 0.08998,
+    "launch": true,
+    "keep_sim": false,
+    "plot": null,
+    "show": false
+  },
+  "pushes": [
+    {
+      "level": 1,
+      "rep": 1,
+      "force": 10.0,
+      "duration": 0.010999999999999233,
+      "impulse": 0.10999999999999233,
+      "fell": false,
+      "tilt_first_0p5s_deg": 0.5049756736124273
+    },
+    {
+      "level": 1,
+      "rep": 2,
+      "force": 10.0,
+      "duration": 0.010000000000005116,
+      "impulse": 0.10000000000005116,
+      "fell": false,
+      "tilt_first_0p5s_deg": 0.6396588864541275
+    },
+    {
+      "level": 1,
+      "rep": 3,
+      "force": 10.0,
+      "duration": 0.011000000000002785,
+      "impulse": 0.11000000000002785,
+      "fell": false,
+      "tilt_first_0p5s_deg": 1.0407478401015193
+    },
+    {
+      "level": 2,
+      "rep": 1,
+      "force": 20.0,
+      "duration": 0.010000000000005116,
+      "impulse": 0.20000000000010232,
+      "fell": false,
+      "tilt_first_0p5s_deg": 1.7719221516663657
+    },
+    {
+      "level": 2,
+      "rep": 2,
+      "force": 20.0,
+      "duration": 0.010000000000005116,
+      "impulse": 0.20000000000010232,
+      "fell": false,
+      "tilt_first_0p5s_deg": 1.421528750743733
+    },
+    {
+      "level": 2,
+      "rep": 3,
+      "force": 20.0,
+      "duration": 0.01099999999999568,
+      "impulse": 0.2199999999999136,
+      "fell": false,
+      "tilt_first_0p5s_deg": 1.765078575827847
+    },
+    {
+      "level": 3,
+      "rep": 1,
+      "force": 30.0,
+      "duration": 0.010000000000019327,
+      "impulse": 0.3000000000005798,
+      "fell": false,
+      "tilt_first_0p5s_deg": 1.4719663189715815
+    },
+    {
+      "level": 3,
+      "rep": 2,
+      "force": 30.0,
+      "duration": 0.01099999999999568,
+      "impulse": 0.3299999999998704,
+      "fell": false,
+      "tilt_first_0p5s_deg": 2.3564587832300137
+    },
+    {
+      "level": 3,
+      "rep": 3,
+      "force": 30.0,
+      "duration": 0.010000000000019327,
+      "impulse": 0.3000000000005798,
+      "fell": false,
+      "tilt_first_0p5s_deg": 2.3142445364424304
+    },
+    {
+      "level": 4,
+      "rep": 1,
+      "force": 40.0,
+      "duration": 0.01099999999999568,
+      "impulse": 0.4399999999998272,
+      "fell": false,
+      "tilt_first_0p5s_deg": 3.0227283117111803
+    },
+    {
+      "level": 4,
+      "rep": 2,
+      "force": 40.0,
+      "duration": 0.010000000000019327,
+      "impulse": 0.40000000000077307,
+      "fell": false,
+      "tilt_first_0p5s_deg": 2.829354291973755
+    },
+    {
+      "level": 4,
+      "rep": 3,
+      "force": 40.0,
+      "duration": 0.010000000000019327,
+      "impulse": 0.40000000000077307,
+      "fell": false,
+      "tilt_first_0p5s_deg": 3.0181739079342806
+    },
+    {
+      "level": 5,
+      "rep": 1,
+      "force": 50.0,
+      "duration": 0.01099999999999568,
+      "impulse": 0.549999999999784,
+      "fell": false,
+      "tilt_first_0p5s_deg": 5.462348898138499
+    },
+    {
+      "level": 5,
+      "rep": 2,
+      "force": 50.0,
+      "duration": 0.010000000000047748,
+      "impulse": 0.5000000000023874,
+      "fell": false,
+      "tilt_first_0p5s_deg": 4.53242810517544
+    },
+    {
+      "level": 5,
+      "rep": 3,
+      "force": 50.0,
+      "duration": 0.011000000000024102,
+      "impulse": 0.5500000000012051,
+      "fell": false,
+      "tilt_first_0p5s_deg": 5.806883260728227
+    },
+    {
+      "level": 6,
+      "rep": 1,
+      "force": 60.0,
+      "duration": 0.011000000000024102,
+      "impulse": 0.6600000000014461,
+      "fell": false,
+      "tilt_first_0p5s_deg": 8.19657910533012
+    },
+    {
+      "level": 6,
+      "rep": 2,
+      "force": 60.0,
+      "duration": 0.010999999999967258,
+      "impulse": 0.6599999999980355,
+      "fell": false,
+      "tilt_first_0p5s_deg": 7.954005031788278
+    },
+    {
+      "level": 6,
+      "rep": 3,
+      "force": 60.0,
+      "duration": 0.011000000000024102,
+      "impulse": 0.6600000000014461,
+      "fell": false,
+      "tilt_first_0p5s_deg": 7.830437160821211
+    },
+    {
+      "level": 7,
+      "rep": 1,
+      "force": 70.0,
+      "duration": 0.010999999999967258,
+      "impulse": 0.7699999999977081,
+      "fell": false,
+      "tilt_first_0p5s_deg": 11.93760769984374
+    },
+    {
+      "level": 7,
+      "rep": 2,
+      "force": 70.0,
+      "duration": 0.010999999999967258,
+      "impulse": 0.7699999999977081,
+      "fell": false,
+      "tilt_first_0p5s_deg": 15.999596428252797
+    },
+    {
+      "level": 7,
+      "rep": 3,
+      "force": 70.0,
+      "duration": 0.010999999999967258,
+      "impulse": 0.7699999999977081,
+      "fell": false,
+      "tilt_first_0p5s_deg": 11.692890313955978
+    },
+    {
+      "level": 8,
+      "rep": 1,
+      "force": 80.0,
+      "duration": 0.010999999999967258,
+      "impulse": 0.8799999999973807,
+      "fell": true,
+      "tilt_first_0p5s_deg": 121.45975205946743
+    },
+    {
+      "level": 8,
+      "rep": 2,
+      "force": 80.0,
+      "duration": 0.010999999999999233,
+      "impulse": 0.8799999999999386,
+      "fell": true,
+      "tilt_first_0p5s_deg": 150.0499555459614
+    },
+    {
+      "level": 8,
+      "rep": 3,
+      "force": 80.0,
+      "duration": 0.010000000000001563,
+      "impulse": 0.8000000000001251,
+      "fell": true,
+      "tilt_first_0p5s_deg": 179.98698861983394
+    }
+  ]
+}

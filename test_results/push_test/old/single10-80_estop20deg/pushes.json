@@ -1,0 +1,102 @@
+{
+  "args": {
+    "fmin": 10.0,
+    "fmax": 80.0,
+    "levels": 8,
+    "duration": 0.01,
+    "dir": 0.0,
+    "repeats": 1,
+    "window": 12.0,
+    "pre": 0.5,
+    "tilt_ss": 0.5,
+    "tilt_rec": 1.0,
+    "speed_ss": 0.01,
+    "pos_tol": 0.02,
+    "hold": 3.0,
+    "fall_deg": 20.0,
+    "out": "push_test_results/estop20deg",
+    "gz_world": "empty",
+    "model": "ballbot",
+    "link": "base_link",
+    "ball_name": "ball",
+    "r_K": 0.08998,
+    "launch": true,
+    "keep_sim": false,
+    "plot": null,
+    "show": false
+  },
+  "pushes": [
+    {
+      "level": 1,
+      "rep": 1,
+      "force": 10.0,
+      "duration": 0.010000000000001563,
+      "impulse": 0.10000000000001563,
+      "fell": false,
+      "tilt_first_0p5s_deg": 1.2887838745521158
+    },
+    {
+      "level": 2,
+      "rep": 1,
+      "force": 20.0,
+      "duration": 0.010000000000005116,
+      "impulse": 0.20000000000010232,
+      "fell": false,
+      "tilt_first_0p5s_deg": 4.255610975304093
+    },
+    {
+      "level": 3,
+      "rep": 1,
+      "force": 30.0,
+      "duration": 0.01099999999999568,
+      "impulse": 0.3299999999998704,
+      "fell": false,
+      "tilt_first_0p5s_deg": 7.763090637993186
+    },
+    {
+      "level": 4,
+      "rep": 1,
+      "force": 40.0,
+      "duration": 0.010000000000005116,
+      "impulse": 0.40000000000020464,
+      "fell": true,
+      "tilt_first_0p5s_deg": 126.20245883878295
+    },
+    {
+      "level": 5,
+      "rep": 1,
+      "force": 50.0,
+      "duration": 0.010000000000001563,
+      "impulse": 0.5000000000000782,
+      "fell": true,
+      "tilt_first_0p5s_deg": 37.992876034925864
+    },
+    {
+      "level": 6,
+      "rep": 1,
+      "force": 60.0,
+      "duration": 0.010999999999999233,
+      "impulse": 0.659999999999954,
+      "fell": false,
+      "tilt_first_0p5s_deg": 13.407583387278086
+    },
+    {
+      "level": 7,
+      "rep": 1,
+      "force": 70.0,
+      "duration": 0.011000000000002785,
+      "impulse": 0.770000000000195,
+      "fell": false,
+      "tilt_first_0p5s_deg": 12.175545044130748
+    },
+    {
+      "level": 8,
+      "rep": 1,
+      "force": 80.0,
+      "duration": 0.01099999999999568,
+      "impulse": 0.8799999999996544,
+      "fell": true,
+      "tilt_first_0p5s_deg": 127.97346115900878
+    }
+  ]
+}

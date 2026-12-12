@@ -193,6 +193,197 @@ def dataflow():
     return s.save('dataflow.svg'), s.w, s.h
 
 
+# =====================================================================================  ROS architecture
+# node box = coloured card: name + description, then white Publisher / Subscriber / ... sections
+ARCH_COL = {
+    'sim':   ('#fbd5d8', '#d9737d'),   # Gazebo / hardware side
+    'ctrl':  ('#d8f3dc', '#5aaa68'),   # estimation / control / safety
+    'iface': ('#dde2fa', '#6f7fd0'),   # user interface / tools
+    'none':  ('#ffffff', '#999999'),   # not in the repo yet
+}
+THAI = "'Noto Sans', 'Noto Sans Thai', 'DejaVu Sans', sans-serif"
+LINE, SEC_T, PAD, DLINE = 15, 20, 10, 15
+
+
+def head_h(desc):
+    return 30 + DLINE * (desc.count('\n') + 1) + 6
+
+
+def node_h(desc, sections):
+    return head_h(desc) + sum(SEC_T + LINE * len(items) + 10 + 8 for _, items in sections) + PAD - 8
+
+
+class N:
+    """placed node box: x, y, w, h + edge helpers"""
+    def __init__(self, x, y, w, h):
+        self.x, self.y, self.w, self.h = x, y, w, h
+        self.r, self.b, self.cx = x + w, y + h, x + w / 2
+
+
+def arch_node(s, x, y, w, name, desc, sections, group, dash=None):
+    fill, stroke = ARCH_COL[group]
+    h = node_h(desc, sections)
+    da = f' stroke-dasharray="{dash}"' if dash else ''
+    s.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="1.4"{da}/>')
+    s.text(x + 10, y + 19, name, 13, 'bold', anchor='start', font=MONO)
+    for i, ln in enumerate(desc.split('\n')):
+        s.text(x + 10, y + 37 + i * DLINE, ln, 10.5, color='#444', anchor='start', font=THAI)
+    yy = y + head_h(desc)
+    for title, items in sections:
+        s.text(x + 10, yy + 14, title, 11, 'bold', anchor='start', font=THAI)
+        ih = LINE * len(items) + 10
+        s.add(f'<rect x="{x + 10}" y="{yy + SEC_T}" width="{w - 20}" height="{ih}" rx="3" fill="white" stroke="#ccc"/>')
+        for i, it in enumerate(items):
+            s.text(x + 18, yy + SEC_T + 17 + i * LINE, it, 11, anchor='start', font=MONO)
+        yy += SEC_T + ih + 8
+    return N(x, y, w, h)
+
+
+def lbl(s, x, y, t, anchor='middle', color='#111'):
+    s.text(x, y, t, 11, 'bold', color, anchor, MONO, bg=True)
+
+
+def note(s, x, y, t, anchor='start'):
+    s.text(x, y, t, 9.5, color='#555', anchor=anchor, font=THAI)
+
+
+def ros_architecture():
+    W, GAP = 310, 150
+    C1, C2, C3, C4 = (40 + i * (W + GAP) for i in range(4))   # column x
+    TOP, VG = 80, 80                                          # first row y, vertical gap
+    K, D, GR = '#222', '6,4', '#888'
+    s = Svg(C4 + W + 40, 2000)
+    s.text(C1, 34, 'Ballbot — ROS 2 architecture', 18, 'bold', anchor='start')
+    s.text(C1, 54, 'node / topic ตามโค้ดปัจจุบันใน ballbot_control  ·  ros2 launch ballbot_control gazebo_gui.launch.py',
+           11, color='#666', anchor='start', font=THAI)
+
+    # ---------------------------------------------------------------- column 4: RViz, rsp, Gazebo, wheel_allocation
+    rviz = arch_node(s, C4, TOP, W, 'RViz (เปิดเองเมื่อต้องการ)', 'แสดงโมเดล 3 มิติของหุ่น ล้อหมุนตามของจริง\nไม่ได้รันใน gazebo_sim / gazebo_gui', [
+        ('Subscriber', ['/robot_description', '/tf', '/tf_static'])], 'none', D)
+    rsp = arch_node(s, C4, rviz.b + VG, W, 'robot_state_publisher', 'อ่าน URDF กับสถานะล้อ แล้วคำนวณ TF ของ\nแต่ละชิ้นส่วน และแจก URDF ให้ Gazebo / RViz', [
+        ('Publisher', ['/tf', '/tf_static', '/robot_description']),
+        ('Subscriber', ['/joint_states'])], 'iface')
+    gz = arch_node(s, C4, rsp.b + VG + 10, W, 'Gazebo sim + ros2_control', 'จำลองฟิสิกส์ของหุ่นและลูกบอล\n• ส่งค่า IMU และสถานะล้อออกมา\n• รับแรงบิดล้อไปขับล้อ\n• สร้างหุ่นจาก /robot_description ตอนเริ่ม', [
+        ('Publisher', ['/imu/data', '/joint_states', '/clock']),
+        ('Subscriber', ['/wheel_effort_controller/commands', '/robot_description (ตอน spawn)'])], 'sim')
+    wa = arch_node(s, C4, gz.b + VG + 20, W, 'wheel_allocation', 'แปลงแรงบิด Tx, Ty, Tz เป็นแรงบิดล้อ omni\nทั้ง 3 ล้อ จำกัดไม่เกิน ±2.5 N·m', [
+        ('Publisher', ['/wheel_effort_controller/commands', '/wheel_cmd']),
+        ('Subscriber', ['/virtual_accel_cmd'])], 'ctrl')
+
+    # ---------------------------------------------------------------- column 3: safety, state_estimator, lqr
+    ss = arch_node(s, C3, rsp.y + 20, W, 'safety_supervisor', 'ตัดมอเตอร์เมื่อหุ่นเอียงเกิน 40°\nและเปิดคืนเมื่อเอียงน้อยกว่า 10°  (เฉพาะ gazebo_sim)', [
+        ('Publisher', ['/motor_enable']),
+        ('Subscriber', ['/imu/data'])], 'ctrl', D)
+    se = arch_node(s, C3, gz.y + 20, W, 'state_estimator', 'รวมค่า IMU กับมุมล้อ แล้วคำนวณ state 10 ค่า\n(มุมเอียง ความเร็ว ตำแหน่งลูกบอล) ส่งออก 200 Hz', [
+        ('Publisher', ['/ballbot/state', '/odom']),
+        ('Subscriber', ['/imu/data', '/joint_states'])], 'ctrl')
+    lqr = arch_node(s, C3, wa.y - 10, W, 'lqr_controller', 'ใช้ LQR คำนวณแรงบิด Tx, Ty, Tz ให้หุ่น\nทรงตัวและวิ่งตามความเร็วที่สั่ง (200 Hz)', [
+        ('Publisher', ['/virtual_accel_cmd']),
+        ('Subscriber', ['/ballbot/state', '/cmd_vel', '/motor_enable'])], 'ctrl')
+
+    # ---------------------------------------------------------------- column 2: gui_bridge, cmd_vel_mux
+    gb = arch_node(s, C2, rsp.y, W, 'gui_bridge', 'ตัวกลางระหว่าง Web GUI กับระบบควบคุม\n• โหมด IDLE / ARMED / BALANCING / MOVING / ESTOP\n• แปลงจุดหมายเป็นความเร็ว\n• E-stop เองเมื่อเอียง > 20° หรือ state ขาดหาย', [
+        ('Publisher', ['/cmd_vel_gui', '/motor_enable', '/ballbot/mode', '/ballbot/pose']),
+        ('Subscriber', ['/ballbot/state', '/goal_pose', '/ballbot/command', '/ballbot/estop']),
+        ('gz service (reset ใน sim)', ['/world/empty/set_pose'])], 'iface', D)
+    mux = arch_node(s, C2, lqr.y + 30, W, 'cmd_vel_mux', 'รับคำสั่งความเร็วจากผู้ใช้ (/cmd_vel_gui)\nแล้วส่งต่อให้ LQR (/cmd_vel)', [
+        ('Publisher', ['/cmd_vel']),
+        ('Subscriber', ['/cmd_vel_gui'])], 'iface')
+
+    # ---------------------------------------------------------------- column 1: Web GUI, rosbridge, command_interface
+    web = arch_node(s, C1, TOP + 40, W, 'Web GUI', 'หน้าเว็บสั่งหุ่น: คลิกบนแผนที่ให้หุ่นวิ่งไปจุดนั้น\nมีปุ่ม E-stop แสดงตำแหน่งกับสถานะของหุ่น', [
+        ('Publisher', ['/goal_pose', '/ballbot/command', '/ballbot/estop']),
+        ('Subscriber', ['/ballbot/mode', '/ballbot/pose'])], 'iface')
+    rb = arch_node(s, C1, gb.y + 130, W, 'rosbridge_websocket', 'แปลง ROS topic ↔ WebSocket JSON\nให้หน้าเว็บคุยกับ ROS ได้  (เฉพาะ gazebo_gui)', [
+        ('Server', ['ws://localhost:9090'])], 'iface', D)
+    ci = arch_node(s, C1, mux.y, W, 'command_interface', 'สั่งหุ่นด้วยคีย์บอร์ด (รันเองใน terminal)', [
+        ('Publisher', ['/cmd_vel_gui']),
+        ('Input (คีย์บอร์ด)', ['W A S D  Q E  Space'])], 'iface')
+
+    # ---------------------------------------------------------------- edges
+    bx = C2 + W + 20                                # x of the grey /motor_enable bus
+    def hx(a, b, y, label, dy=-8, **kw):            # horizontal arrow a -> b at height y
+        x0, x1 = (a.r, b.x) if a.x < b.x else (a.x, b.r)
+        s.path([(x0, y), (x1, y)], K, **kw)
+        lbl(s, (x0 + x1) / 2, y + dy, label)
+
+    def vx(a, b, x, label, lx=8, ly=None, **kw):     # vertical arrow a -> b at x
+        y0, y1 = (a.b, b.y) if a.y < b.y else (a.y, b.b)
+        s.path([(x, y0), (x, y1)], K, **kw)
+        lbl(s, x + lx, (y0 + y1) / 2 + 4 if ly is None else ly, label, 'start' if lx >= 0 else 'end')
+
+    # column 4
+    vx(rsp, rviz, C4 + 150, '/tf\n/tf_static\n/robot_description', ly=rviz.b + 22, dash=D)
+    vx(gz, rsp, C4 + 90, '/joint_states', lx=-8, ly=gz.y - 22)
+    vx(rsp, gz, C4 + 230, '/robot_description', lx=-8, ly=rsp.b + 26)
+    vx(wa, gz, C4 + 150, '/wheel_effort_controller/\ncommands', ly=gz.b + 32, width=1.8)
+    # /wheel_cmd stub (real robot)
+    s.path([(C4 + 60, wa.b), (C4 + 60, wa.b + 28)], K, D)
+    lbl(s, C4 + 68, wa.b + 20, '/wheel_cmd', 'start')
+    note(s, C4 + 150, wa.b + 20, '→ MCU หุ่นจริง (ยังไม่มีใน repo)')
+    # Gazebo -> safety_supervisor, state_estimator
+    y = ss.y + ss.h - 30
+    gx = C3 + W + 60
+    s.path([(gz.x, gz.y + 50), (gx, gz.y + 50), (gx, y), (ss.r, y)], K)
+    lbl(s, gx + 6, (gz.y + 50 + y) / 2, '/imu/data', 'start')
+    y = se.b - 45
+    s.path([(gz.x, y), (se.r, y)], K, width=1.8)
+    lbl(s, (gz.x + se.r) / 2 - 15, y - 22, '/imu/data\n/joint_states')
+    # state_estimator -> lqr, -> gui_bridge
+    vx(se, lqr, C3 + 230, '/ballbot/state', width=1.8)
+    y, ex = se.y + 60, C2 + 260                     # gui_bridge ends above state_estimator: elbow up into its bottom
+    s.path([(se.x, y), (ex, y), (ex, gb.b)], K)
+    lbl(s, (se.x + bx) / 2, y - 8, '/ballbot/state')
+    # /odom stub
+    y = se.y + 95
+    s.path([(se.x, y), (se.x - 30, y)], K, D, arrow=False)
+    note(s, se.x - 34, y - 2, '/odom → Web GUI', 'end')
+    note(s, se.x - 34, y + 11, '(เลือกใช้ได้)', 'end')
+    # lqr -> wheel_allocation
+    hx(lqr, wa, lqr.y + 60, '/virtual_accel_cmd', width=1.8)
+    # /motor_enable bus: gui_bridge + safety_supervisor -> lqr (grey)
+    yg, ys = gb.y + 40, ss.y + 40
+    s.path([(gb.r, yg), (bx, yg)], GR, D, width=1.6, arrow=False)
+    s.path([(ss.x, ys), (bx, ys)], GR, D, width=1.6, arrow=False)
+    s.add(f'<circle cx="{bx}" cy="{ys}" r="3.5" fill="{GR}"/>')
+    yl = lqr.b - 30
+    s.path([(bx, yg), (bx, yl), (lqr.x, yl)], GR, D, width=1.6)
+    ym = mux.y - 90
+    lbl(s, bx - 8, ym, '/motor_enable', 'end', GR)
+    note(s, bx - 8, ym + 16, 'gazebo_sim: safety_supervisor', 'end')
+    note(s, bx - 8, ym + 30, 'gazebo_gui: gui_bridge', 'end')
+    # gui_bridge -> cmd_vel_mux, mux -> lqr, command_interface -> mux
+    vx(gb, mux, C2 + 150, '/cmd_vel_gui')
+    hx(mux, lqr, mux.y + 75, '/cmd_vel', width=1.8)
+    hx(ci, mux, ci.y + 50, '/cmd_vel_gui')
+    # gui_bridge <-> rosbridge
+    y1, y2 = rb.y + 25, rb.y + 75
+    hx(rb, gb, y1, '/goal_pose\n/ballbot/command\n/ballbot/estop', dy=-36)
+    hx(gb, rb, y2, '/ballbot/mode\n/ballbot/pose', dy=18)
+    # rosbridge <-> Web GUI
+    s.path([(C1 + 150, web.b), (C1 + 150, rb.y)], K, D, both=True)
+    note(s, C1 + 158, (web.b + rb.y) / 2 + 4, 'WebSocket JSON')
+
+    # ---------------------------------------------------------------- legend
+    ly = max(n.b for n in (wa, lqr, mux, ci)) + 50
+    s.add(f'<rect x="{C1}" y="{ly}" width="{C4 + W - C1}" height="80" rx="6" fill="#fafafa" stroke="#bbb"/>')
+    s.text(C1 + 14, ly + 22, 'Legend', 12.5, 'bold', anchor='start')
+    items = [('sim', 'Gazebo / ros2_control'), ('ctrl', 'estimation · control · safety'),
+             ('iface', 'interface / tools')]
+    for i, (k, t) in enumerate(items):
+        f, st = ARCH_COL[k]
+        xx = C1 + 14 + i * 300
+        s.add(f'<rect x="{xx}" y="{ly + 34}" width="26" height="16" rx="3" fill="{f}" stroke="{st}"/>')
+        s.text(xx + 34, ly + 47, t, 11, anchor='start')
+    s.add(f'<rect x="{C1 + 914}" y="{ly + 34}" width="26" height="16" rx="3" fill="white" stroke="#777" stroke-dasharray="4,3"/>')
+    s.text(C1 + 948, ly + 47, 'กรอบประ = รันเฉพาะบาง launch / เปิดเอง', 11, anchor='start', font=THAI)
+    s.text(C1 + 14, ly + 68, 'เส้นทึบหนา = ลูปควบคุม 200 Hz  ·  เส้นประ = ใช้เฉพาะบาง launch  ·  '
+           'เส้นเทา = /motor_enable  ·  gazebo_sim: + safety_supervisor  ·  gazebo_gui: + rosbridge, gui_bridge (ปิด safety_supervisor)',
+           10.5, color='#555', anchor='start', font=THAI)
+    s.h = ly + 80 + 20
+    return s.save('ros_architecture.svg'), s.w, s.h
+
+
 def to_png(svg, w, h, scale=2):
     chrome = shutil.which('google-chrome') or shutil.which('chromium')
     if not chrome:
@@ -210,7 +401,7 @@ def to_png(svg, w, h, scale=2):
 
 
 if __name__ == '__main__':
-    for f in (dataflow,):
+    for f in (dataflow, ros_architecture):
         p, w, h = f()
         print('wrote', p)
         to_png(p, w, h)
